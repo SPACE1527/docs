@@ -1225,6 +1225,25 @@
   }
 
   .hidden { display: none !important; }
+
+  .file-download { display: inline-block; margin-top: 6px; text-decoration: none; }
+  .content, .room-msgs { scrollbar-gutter: stable; }
+
+  @media (min-width: 1200px) {
+    .app-shell { max-width: 1560px; }
+    .bottom-nav { left: max(18px, calc(50% - 762px)); }
+    .room-overlay {
+      padding: 18px max(22px, calc(50% - 758px)) 18px max(258px, calc(50% - 522px));
+    }
+    .room-inner { max-width: none; height: 100%; max-height: none; }
+    .msg-col { max-width: min(66%, 640px); }
+    .file-preview-img { max-width: 320px; }
+  }
+  @media (min-width: 1440px) {
+    .app-shell { max-width: 1560px; }
+    .bottom-nav { left: max(22px, calc(50% - 758px)); }
+    .room-overlay { padding-left: max(274px, calc(50% - 506px)); }
+  }
 </style>
 </head>
 <body>
@@ -1347,18 +1366,9 @@ const FIREBASE_CONFIG = {
     });
   }
 
-  // 이미지는 Storage에 올리고, Storage를 쓸 수 없으면 메시지 문서에 직접 저장
+  // 파일 내용은 메시지 문서에 함께 저장
   async function addMessage(ref, msg) {
-    const m = clone(msg);
-    if (m.file && m.file.dataUrl && m.file.dataUrl.startsWith("data:") && fbStorage) {
-      try {
-        fbStorage.setMaxUploadRetryTime(8000);
-        const f = fbStorage.ref(`files/${fbAuth.currentUser.uid}/${m.id}`);
-        await f.putString(m.file.dataUrl, "data_url");
-        m.file.dataUrl = await f.getDownloadURL();
-      } catch (e) { console.warn("[Docs] Storage 업로드 실패", e); }
-    }
-    await ref.set(m);
+    await ref.set(clone(msg));
   }
 
   function sync(n, before, after) {
@@ -1392,7 +1402,6 @@ const FIREBASE_CONFIG = {
       kept.forEach(([id, v]) => { const el = document.getElementById(id); if (el) el.value = v; });
       const el = focus && document.getElementById(focus);
       if (el) el.focus();
-      root.querySelectorAll(".anim-up, .anim-pop").forEach((x) => (x.style.animation = "none"));
     }, 80);
   }
   document.addEventListener("compositionstart", () => (composing = true));
@@ -1818,7 +1827,22 @@ const FIREBASE_CONFIG = {
   }
 
   // ── Main Render ──
+  let lastView = "";
   function render() {
+    const view = `${ui.tab}|${ui.openChatId}`;
+    const same = view === lastView;
+    lastView = view;
+    draw();
+    const root = document.getElementById("root");
+    if (!same || !root.getAnimations) return;
+    root.getAnimations({ subtree: true }).forEach((a) => {
+      if (a.effect.getTiming().iterations !== Infinity) a.finish();
+    });
+    const box = document.getElementById("roomMsgs");
+    if (box) box.scrollTop = box.scrollHeight;
+  }
+
+  function draw() {
     const root = document.getElementById("root");
     const user = me();
     if (!user) {
@@ -2165,6 +2189,7 @@ const FIREBASE_CONFIG = {
                   ? `<div class="file-bubble">
                       ${m.file.isImage && m.file.dataUrl ? `<img class="file-preview-img" src="${m.file.dataUrl}" alt="${esc(m.file.name)}" />` : ""}
                       <div class="file-chip"><span>📎</span><span>${esc(m.file.name)}</span></div>
+                      ${/^(data:|https:)/.test(m.file.dataUrl || "") ? `<a class="btn btn-soft btn-sm file-download" href="${esc(m.file.dataUrl)}" download="${esc(m.file.name)}" target="_blank" rel="noopener">⬇ 다운로드</a>` : ""}
                     </div>`
                   : esc(m.text).replace(/\n/g, "<br/>");
               return `
@@ -2894,13 +2919,14 @@ const FIREBASE_CONFIG = {
             render();
             scheduleDemoReply(chatId, user.id, true, file.name);
           };
-          if (isImg && file.size < 900 * 1024) {
-            const reader = new FileReader();
-            reader.onload = () => sendFile(reader.result);
-            reader.readAsDataURL(file);
-          } else {
-            sendFile(null);
+          if (file.size > 700 * 1024) {
+            sfx.err();
+            toast("700KB 이하 파일만 보낼 수 있어요.");
+            return;
           }
+          const reader = new FileReader();
+          reader.onload = () => sendFile(reader.result);
+          reader.readAsDataURL(file);
         };
         fi.click();
       };
