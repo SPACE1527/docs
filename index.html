@@ -1244,6 +1244,26 @@
     .bottom-nav { left: max(22px, calc(50% - 758px)); }
     .room-overlay { padding-left: max(274px, calc(50% - 506px)); }
   }
+
+  .adm { display: grid; grid-template-columns: 220px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 18px;
+    width: 100%; max-width: 1440px; flex: 1; min-height: 0; overflow: auto; align-content: start; margin: 0 auto; padding: 22px; box-sizing: border-box; }
+  .adm-head { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; }
+  .adm-nav { display: flex; flex-direction: column; gap: 8px; align-self: start; }
+  .adm-nav .btn { width: 100%; justify-content: flex-start; text-align: left; padding: 13px 16px; }
+  .adm-main { min-width: 0; margin: 0; padding: 30px; }
+  .adm-main h3 { margin: 0 0 18px; font-size: 20px; }
+  .adm-main textarea { width: 100%; box-sizing: border-box; min-height: 260px; resize: vertical; }
+  .adm-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); column-gap: 18px; max-height: 260px; overflow: auto; margin-bottom: 18px; }
+  .adm-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; }
+  .adm-cols > div { min-width: 0; }
+  .adm-scroll { height: calc(100vh - 380px); min-height: 280px; overflow: auto; margin: 14px 0; }
+  @media (max-width: 900px) {
+    .adm { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; padding: 14px; align-content: start; }
+    .adm-nav { flex-direction: row; flex-wrap: wrap; }
+    .adm-nav .btn { width: auto; }
+    .adm-main { padding: 18px; }
+    .adm-cols { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
@@ -1417,6 +1437,7 @@ const FIREBASE_CONFIG = {
     unsubs.forEach((u) => u());
     unsubs = [];
     sessionId = null;
+    leaveAdmin(); adminFlag = false;
     Object.keys(cache).forEach((k) => (cache[k] = []));
   }
 
@@ -1435,6 +1456,8 @@ const FIREBASE_CONFIG = {
     unsubs.push(fbDb.collection("chats").where("members", "array-contains", id).onSnapshot((snap) => {
       cache.chats = snap.docs.map((d) => {
         const old = cache.chats.find((c) => c.id === d.id);
+        // 관리자가 대화를 종료하면 열려 있던 방을 닫음
+        if (old && old.status !== "closed" && d.data().status === "closed" && ui.openChatId === d.id) ui.openChatId = null;
         return { ...d.data(), messages: old ? old.messages : [] };
       });
       msgSubs.forEach((unsub, cid) => {
@@ -1445,11 +1468,20 @@ const FIREBASE_CONFIG = {
       });
       snap.docs.forEach((d) => {
         if (msgSubs.has(d.id)) return;
-        msgSubs.set(d.id, d.ref.collection("messages").orderBy("at").onSnapshot((ms) => {
+        // 방이 서버에 저장되기 전이면 거부될 수 있어 잠시 뒤 다시 구독
+        const subscribe = (tries) => msgSubs.set(d.id, d.ref.collection("messages").orderBy("at").onSnapshot((ms) => {
           const c = cache.chats.find((x) => x.id === d.id);
           if (c) c.messages = ms.docs.map((m) => m.data());
           refresh();
-        }, (e) => { if (e.code !== "permission-denied") fail(e); }));
+        }, (e) => {
+          if (e.code !== "permission-denied") return fail(e);
+          setTimeout(() => {
+            if (!msgSubs.has(d.id)) return;
+            if (tries < 8) subscribe(tries + 1);
+            else fail(e);
+          }, 500 * (tries + 1));
+        }));
+        subscribe(0);
       });
       refresh();
     }, fail));
@@ -1465,6 +1497,7 @@ const FIREBASE_CONFIG = {
         if (!map.exists) return fbAuth.signOut();
         const id = (sessionId = map.data().id);
         const col = (n) => fbDb.collection(n);
+        unsubs.push(col("admins").doc(id).onSnapshot((d) => { adminFlag = d.exists; if (!isAdmin()) leaveAdmin(); refresh(); }, fail));
         listen("users", [col("users")]);
         listen("contacts", [col("contacts").where("ownerId", "==", id), col("contacts").where("targetId", "==", id)]);
         listen("requests", [col("requests").where("from", "==", id), col("requests").where("to", "==", id)]);
@@ -1654,6 +1687,10 @@ const FIREBASE_CONFIG = {
   const setFirebase = (v) => saveJSON(K.firebase, v);
 
   function userById(id) {
+    if (id && id[0] === "~") {
+      const c = cache.chats.find((x) => x.id === ui.openChatId);
+      return { id, name: id === "~docs" ? "Docs" : (c && c.title) || "앱", color: 0 };
+    }
     return getUsers().find((u) => u.id === id) || null;
   }
   function me() {
@@ -1774,6 +1811,7 @@ const FIREBASE_CONFIG = {
   }
 
   function chatDisplayTitle(chat, myId) {
+    if (chat.type === "app") return chat.title;
     if (chat.type === "group") return chat.title || "그룹 채팅";
     const otherId = chat.members.find((id) => id !== myId) || myId;
     return displayName(myId, otherId);
@@ -1839,12 +1877,213 @@ const FIREBASE_CONFIG = {
   }
 
   // ── Main Render ──
+  // ── 관리자 ──
+  const SUPER = "jsunog8479";
+  let adminFlag = false, adminSubs = [];
+  const A = { tab: "all", sel: new Set(), apps: [], chats: [], admins: [], open: null, msgs: [], msgSub: null };
+  const isAdmin = () => CLOUD && sessionId && (sessionId === SUPER || adminFlag);
+  const col = (n) => fbDb.collection(n);
+  const val = (id) => (document.getElementById(id)?.value || "").trim();
+  const clear = (...ids) => ids.forEach((id) => { const el = document.getElementById(id); if (el) el.value = ""; });
+
+  function leaveAdmin() {
+    adminSubs.forEach((u) => u());
+    if (A.msgSub) A.msgSub();
+    adminSubs = []; A.msgSub = null; A.open = null; A.msgs = []; A.sel.clear(); ui.admin = false;
+  }
+  function enterAdmin() {
+    ui.admin = true; ui.openChatId = null;
+    const watch = (q, key) => adminSubs.push(q.onSnapshot((s) => { A[key] = s.docs.map((d) => d.data()); refresh(); }, fail));
+    watch(col("apps"), "apps");
+    watch(col("admins"), "admins");
+    watch(col("chats").where("type", "==", "app"), "chats");
+    render();
+  }
+
+  function adminHtml() {
+    const tabs = [["all", "전체 메일"], ["some", "지정 메일"], ["app", "1:1 앱"], ["admin", "관리자 설정"]];
+    const mail = `<div class="field"><input class="input" id="admSubject" placeholder="제목"></div>
+      <div class="field"><textarea class="input" id="admBody" rows="12" placeholder="내용"></textarea></div>
+      <button class="btn btn-primary" data-act="send">"Docs" 이름으로 보내기</button>`;
+    const row = (title, sub, buttons = "") => `<div class="setting-row"><div class="info"><div class="t">${esc(title)}</div><div class="d">${esc(sub)}</div></div><div>${buttons}</div></div>`;
+    const btn = (act, id, label) => `<button class="btn btn-soft btn-sm" data-act="${act}" data-id="${esc(id)}">${label}</button> `;
+    const state = { open: "대화 중", paused: "일시중지", closed: "종료됨" };
+    let body = "";
+    if (A.tab === "all") body = `<h3>전체 사용자 메일 (${getUsers().length}명)</h3>${mail}`;
+    if (A.tab === "some") body = `<h3>지정 사용자 메일</h3><div class="field"><input class="input" id="admTo" placeholder="받는 사람 아이디 (여러 명은 쉼표로 구분)" autocomplete="off"></div>${mail}`;
+    if (A.tab === "admin") body = `<h3>관리자 설정</h3><div class="field"><input class="input" id="admId" placeholder="지정할 아이디"></div>
+      <button class="btn btn-primary" data-act="addAdmin">관리자 지정</button>
+      ${row(SUPER, "최고 관리자")}${A.admins.filter((a) => a.id !== SUPER).map((a) => row(a.id, "관리자", btn("delAdmin", a.id, "삭제"))).join("")}`;
+    if (A.tab === "app") {
+      const c = A.chats.find((x) => x.id === A.open);
+      body = c ? `<h3>${esc(c.title)} · @${esc(c.members[0])} (${state[c.status]})</h3>
+        ${btn("back", "", "← 목록")}${c.status !== "closed" ? btn("pause", c.id, c.status === "paused" ? "대화 재개" : "대화 일시중지") + btn("end", c.id, "대화 종료") : ""}
+        <div class="adm-scroll">${A.msgs.map((m) => row(m.from === "~app" ? c.title : "@" + m.from, m.deletedAll ? "삭제된 메시지" : m.file ? "📎 " + m.file.name : m.text,
+          m.file && /^(data:|https:)/.test(m.file.dataUrl || "") ? `<a class="btn btn-soft btn-sm" href="${esc(m.file.dataUrl)}" download="${esc(m.file.name)}">다운로드</a>` : "")).join("")}</div>
+        ${c.status !== "closed" ? `<div class="field"><input class="input" id="admMsg" placeholder="답장 입력"></div><button class="btn btn-primary" data-act="reply">전송</button>` : ""}`
+      : `<div class="adm-cols"><div><h3>1:1 앱</h3><div class="field"><input class="input" id="appName" placeholder="앱 이름"></div>
+        <div class="field"><input class="input" id="appCode" placeholder="코드 (영문/숫자 2~30자)"></div>
+        <button class="btn btn-primary" data-act="addApp">앱 생성</button>
+        ${A.apps.map((a) => row(a.name, "코드: " + a.code, btn("editApp", a.id, "수정") + btn("delApp", a.id, "삭제"))).join("")}
+        </div><div><h3>대화 목록</h3>${A.chats.map((x) => row(`${x.title} · @${x.members[0]}`, state[x.status], btn("openChat", x.id, "열기") + btn("delChat", x.id, "삭제"))).join("")}</div></div>`;
+    }
+    return `<div class="adm">
+      <header class="adm-head"><h2>Docs 관리자 패널</h2><button class="btn btn-ghost btn-sm" data-act="exit">일반 화면으로</button></header>
+      <nav class="adm-nav">${tabs.map(([k, n]) => `<button class="btn ${A.tab === k ? "btn-primary" : "btn-soft"}" data-act="tab" data-id="${k}">${n}</button>`).join("")}</nav>
+      <section class="card adm-main">${body}</section></div>`;
+  }
+
+  async function saveApp(id, name, code, oldCode) {
+    if (!name || !/^[A-Za-z0-9_-]{2,30}$/.test(code)) return toast("이름과 코드(영문/숫자 2~30자)를 확인해 주세요.");
+    if (code !== oldCode && (await col("appcodes").doc(code).get()).exists) return toast("이미 사용 중인 코드예요.");
+    const batch = fbDb.batch();
+    if (oldCode && oldCode !== code) batch.delete(col("appcodes").doc(oldCode));
+    batch.set(col("apps").doc(id), { id, name, code });
+    batch.set(col("appcodes").doc(code), { appId: id, name });
+    A.chats.filter((c) => c.appId === id).forEach((c) => batch.update(col("chats").doc(c.id), { title: name }));
+    await batch.commit();
+    clear("appName", "appCode");
+    toast("앱을 저장했어요.");
+  }
+
+  async function adminAct(act, id) {
+    const chat = col("chats").doc(A.open || id || "-");
+    const app = A.apps.find((a) => a.id === id);
+    if (act === "exit") leaveAdmin();
+    if (act === "tab") { A.tab = id; A.open = null; }
+    if (act === "back") A.open = null;
+    if (act === "send") {
+      const typed = [...new Set(val("admTo").split(",").map((x) => x.trim().replace(/^@/, "")).filter(Boolean))];
+      const unknown = A.tab === "some" ? typed.filter((x) => !userById(x)) : [];
+      if (unknown.length) return toast(`없는 아이디예요: ${unknown.join(", ")}`);
+      const to = A.tab === "all" ? getUsers().map((u) => u.id) : typed;
+      const subject = val("admSubject") || "제목없음", body = val("admBody");
+      if (!to.length || !body) return toast("받는 사람과 내용을 확인해 주세요.");
+      if (!confirm(`${to.length}명에게 메일을 보낼까요?`)) return;
+      for (let i = 0; i < to.length; i += 10) {
+        await Promise.all(to.slice(i, i + 10).map((uid) => {
+          const mid = `mail_${Date.now()}_${uid}`;
+          return col("mails").doc(mid).set({ id: mid, from: "~docs", to: [uid], subject, body: body.slice(0, 5000), at: now(), readBy: [], deletedFor: [] });
+        }));
+      }
+      clear("admTo", "admSubject", "admBody"); toast("메일을 보냈어요.");
+    }
+    if (act === "addAdmin") {
+      const uid = val("admId").replace(/^@/, "");
+      if (!userById(uid)) return toast("없는 아이디예요.");
+      await col("admins").doc(uid).set({ id: uid }); clear("admId");
+    }
+    if (act === "delAdmin" && confirm(`${id} 관리자를 삭제할까요?`)) await col("admins").doc(id).delete();
+    if (act === "addApp") await saveApp(`a${Date.now()}`, val("appName"), val("appCode"));
+    if (act === "editApp") {
+      const name = prompt("앱 이름", app.name); if (name === null) return;
+      const code = prompt("코드", app.code); if (code === null) return;
+      await saveApp(id, name.trim(), code.trim(), app.code);
+    }
+    if (act === "delApp" && confirm(`${app.name} 앱을 삭제할까요?`)) {
+      const batch = fbDb.batch();
+      batch.delete(col("apps").doc(id)); batch.delete(col("appcodes").doc(app.code));
+      A.chats.filter((c) => c.appId === id).forEach((c) => batch.update(col("chats").doc(c.id), { status: "closed" }));
+      await batch.commit();
+    }
+    if (act === "openChat") {
+      A.open = id; A.msgs = [];
+      if (A.msgSub) A.msgSub();
+      A.msgSub = chat.parent.doc(id).collection("messages").orderBy("at").onSnapshot((s) => { A.msgs = s.docs.map((d) => d.data()); refresh(); }, fail);
+    }
+    if (act === "delChat" && confirm("이 대화를 완전히 삭제할까요? 상대방 화면에서도 사라지고 복구할 수 없어요.")) {
+      const ref = col("chats").doc(id);
+      const msgs = await ref.collection("messages").get();
+      await Promise.all(msgs.docs.map((d) => d.ref.delete()));
+      await ref.delete();
+      toast("대화를 삭제했어요.");
+    }
+    if (act === "pause") await chat.update({ status: A.chats.find((c) => c.id === id).status === "paused" ? "open" : "paused" });
+    if (act === "end" && confirm("대화를 종료할까요?")) await chat.update({ status: "closed" });
+    if (act === "reply") {
+      const text = val("admMsg"), c = A.chats.find((x) => x.id === A.open);
+      if (!text) return;
+      clear("admMsg");
+      const mid = `m_${Date.now()}`;
+      await chat.collection("messages").doc(mid).set({ id: mid, from: "~app", text, file: null, at: now(), unreadBy: c.members, deletedFor: [], deletedAll: false });
+    }
+    render();
+  }
+
+  function bindAdmin() {
+    const root = document.getElementById("root");
+    root.querySelectorAll("[data-act]").forEach((b) => (b.onclick = () => adminAct(b.dataset.act, b.dataset.id).catch(fail)));
+    root.querySelectorAll("[data-pick]").forEach((b) => (b.onchange = () => (b.checked ? A.sel.add(b.dataset.pick) : A.sel.delete(b.dataset.pick))));
+  }
+
+  // 일반 화면에 덧붙이는 부분: 앱 코드 입력, 잠금/종료 상태
+  function decorate() {
+    const form = document.getElementById("addContactForm");
+    if (CLOUD && form && form.onsubmit) {
+      const original = form.onsubmit;
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        const code = val("contactSearchInput");
+        try {
+          if (/^[A-Za-z0-9_-]{2,30}$/.test(code)) {
+            const d = await col("appcodes").doc(code).get();
+            if (d.exists) return openApp(d.data());
+          }
+        } catch (err) { fail(err); }
+        original.call(form, e);
+      };
+    }
+    const chat = cache.chats.find((c) => c.id === ui.openChatId);
+    const composer = document.getElementById("chatSendForm");
+    if (!chat || chat.type !== "app" || !composer) return;
+    const sub = document.querySelector(".room-title-wrap .s");
+    if (sub) sub.textContent = "1:1 대화";
+    if (chat.status === "paused") {
+      composer.querySelectorAll("input, button").forEach((el) => (el.disabled = true));
+      composer.querySelector("input").placeholder = "대화가 일시중지되었어요.";
+    }
+    if (chat.status === "closed") {
+      composer.innerHTML = `<span style="flex:1">종료된 대화예요.</span><button type="button" class="btn btn-soft btn-sm">최근 대화 삭제</button>`;
+      composer.querySelector("button").onclick = () => {
+        const chats = getChats(), c = chats.find((x) => x.id === chat.id);
+        c.hiddenFor = [...(c.hiddenFor || []), sessionId];
+        setChats(chats); ui.openChatId = null; render();
+      };
+    }
+  }
+
+  function openApp(app) {
+    const id = `app_${app.appId}_${sessionId}`, chats = getChats();
+    const c = chats.find((x) => x.id === id);
+    if (!c) chats.push({ id, type: "app", appId: app.appId, title: app.name, status: "open", members: [sessionId], hiddenFor: [], messages: [] });
+    else {
+      if (c.status === "closed") c.status = "open";
+      c.hiddenFor = [];
+    }
+    setChats(chats);
+    ui.openChatId = id;
+    clear("contactSearchInput");
+    render();
+  }
+
   let lastView = "";
   function render() {
-    const view = `${ui.tab}|${ui.openChatId}`;
+    const view = `${ui.tab}|${ui.openChatId}|${ui.admin && A.tab + A.open}`;
     const same = view === lastView;
     lastView = view;
-    draw();
+    if (ui.admin && isAdmin()) {
+      // 다시 그려도 스크롤 위치 유지
+      const spots = [".adm", ".adm-picks"];
+      const tops = spots.map((q) => (same ? document.querySelector(q)?.scrollTop || 0 : 0));
+      document.getElementById("root").innerHTML = adminHtml();
+      bindAdmin();
+      spots.forEach((q, i) => { const el = document.querySelector(q); if (el) el.scrollTop = tops[i]; });
+      const log = document.querySelector(".adm-scroll");
+      if (log) log.scrollTop = log.scrollHeight;
+    } else {
+      draw();
+      decorate();
+    }
     const root = document.getElementById("root");
     if (!same || !root.getAnimations) return;
     root.getAnimations({ subtree: true }).forEach((a) => {
@@ -2346,6 +2585,7 @@ const FIREBASE_CONFIG = {
           </div>
           <button class="btn btn-soft btn-sm" id="docsPageBtn">이동</button>
         </div>
+        ${isAdmin() ? `<div class="setting-row"><div class="info"><div class="t">관리자 패널</div><div class="d">관리자 전용 화면으로 이동합니다.</div></div><button class="btn btn-soft btn-sm" id="adminBtn">열기</button></div>` : ""}
       </section>
 
       <section class="card anim-up">
@@ -2704,6 +2944,8 @@ const FIREBASE_CONFIG = {
       window.open("https://app.notion.com/p/Docs-4483e7026ad680aea9baf852082a5048?source=copy_link", "_blank", "noopener");
     };
 
+    const adminBtn = document.getElementById("adminBtn");
+    if (adminBtn) adminBtn.onclick = enterAdmin;
     const tSnd = document.getElementById("toggleSoundBtn");
     if (tSnd) tSnd.onclick = () => { toggleSound(); render(); };
 
