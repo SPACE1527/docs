@@ -1370,7 +1370,7 @@ const FIREBASE_CONFIG = {
   let sessionId = null, unsubs = [], signingUp = false, composing = false, timer = null;
   const clone = (v) => JSON.parse(JSON.stringify(v));
   const FV = () => window.firebase.firestore.FieldValue;
-  const fail = (e) => { console.warn("[Docs]", e); toast("서버 저장/불러오기에 실패했어요. (" + (e.code || e.message) + ")"); };
+  const fail = (e) => { console.error("[Docs]", e.code, e.message, e); toast("서버 저장/불러오기에 실패했어요. (" + (e.code || e.message) + ")"); };
   const keyOf = (n, x) => (n === "contacts" ? `${x.ownerId}~${x.targetId}` : x.id);
 
   // 바뀐 부분만 서버에 반영 (배열은 합치기/빼기로 동시 수정 충돌 방지)
@@ -1956,7 +1956,8 @@ const FIREBASE_CONFIG = {
       const typed = [...new Set(val("admTo").split(",").map((x) => x.trim().replace(/^@/, "")).filter(Boolean))];
       const unknown = A.tab === "some" ? typed.filter((x) => !userById(x)) : [];
       if (unknown.length) return toast(`없는 아이디예요: ${unknown.join(", ")}`);
-      const to = A.tab === "all" ? getUsers().map((u) => u.id) : typed;
+      // 아이디가 없는 잘못된 사용자 문서는 제외
+      const to = A.tab === "all" ? getUsers().map((u) => u.id).filter((x) => typeof x === "string" && x && !x.includes("/")) : typed;
       const subject = val("admSubject") || "제목없음", body = val("admBody");
       if (!to.length || !body) return toast("받는 사람과 내용을 확인해 주세요.");
       if (!confirm(`${to.length}명에게 메일을 보낼까요?`)) return;
