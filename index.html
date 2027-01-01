@@ -1,0 +1,2915 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Docs</title>
+<style>
+  :root {
+    --bg-1: #eef5ff;
+    --bg-2: #f4ecff;
+    --bg-3: #e4f7ff;
+    --surface: rgba(255, 255, 255, 0.84);
+    --surface-solid: #ffffff;
+    --surface-muted: rgba(241, 245, 252, 0.88);
+    --line: rgba(30, 58, 138, 0.10);
+    --line-strong: rgba(30, 58, 138, 0.18);
+    --text: #0f172a;
+    --text-sub: #475569;
+    --text-dim: #64748b;
+    --grad-primary: linear-gradient(135deg, #2563eb 0%, #6366f1 52%, #9333ea 100%);
+    --grad-soft: linear-gradient(135deg, rgba(37,99,235,0.12) 0%, rgba(147,51,234,0.12) 100%);
+    --grad-cyan: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+    --grad-mint: linear-gradient(135deg, #10b981 0%, #0ea5e9 100%);
+    --grad-warm: linear-gradient(135deg, #f59e0b 0%, #ec4899 100%);
+    --accent: #4f46e5;
+    --accent-blue: #2563eb;
+    --danger: #e11d48;
+    --danger-soft: rgba(225, 29, 72, 0.10);
+    --ok: #059669;
+    --ok-soft: rgba(5, 150, 105, 0.12);
+    --read-badge: #d97706;
+    --shadow-sm: 0 4px 16px rgba(30, 41, 59, 0.06);
+    --shadow-md: 0 12px 32px rgba(59, 76, 179, 0.12);
+    --shadow-lg: 0 24px 60px rgba(30, 41, 59, 0.18);
+    --r-sm: 12px;
+    --r-md: 18px;
+    --r-lg: 24px;
+    --r-xl: 30px;
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --safe-t: env(safe-area-inset-top, 0px);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg-1: #0b1020;
+      --bg-2: #16112b;
+      --bg-3: #0a1929;
+      --surface: rgba(20, 26, 46, 0.82);
+      --surface-solid: #151c33;
+      --surface-muted: rgba(30, 39, 66, 0.78);
+      --line: rgba(148, 163, 184, 0.16);
+      --line-strong: rgba(148, 163, 184, 0.28);
+      --text: #f1f5f9;
+      --text-sub: #cbd5e1;
+      --text-dim: #94a3b8;
+      --grad-soft: linear-gradient(135deg, rgba(59,130,246,0.22) 0%, rgba(168,85,247,0.22) 100%);
+      --read-badge: #fbbf24;
+      --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.30);
+      --shadow-md: 0 12px 36px rgba(0, 0, 0, 0.42);
+      --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.56);
+    }
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(65% 55% at 10% 8%, var(--bg-1) 0%, transparent 65%),
+      radial-gradient(60% 55% at 92% 14%, var(--bg-2) 0%, transparent 65%),
+      radial-gradient(70% 60% at 50% 96%, var(--bg-3) 0%, transparent 68%),
+      var(--bg-1);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button, input, textarea, select {
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+  }
+
+  button {
+    border: none;
+    background: none;
+    cursor: pointer;
+    padding: 0;
+    touch-action: manipulation;
+  }
+
+  button:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .mono {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  /* Animated ambient orbs */
+  .aurora {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+  .orb {
+    position: absolute;
+    border-radius: 999px;
+    filter: blur(56px);
+    opacity: 0.48;
+    animation: drift 16s ease-in-out infinite alternate;
+  }
+  .orb.a { width: 280px; height: 280px; background: #60a5fa; top: -80px; left: -60px; }
+  .orb.b { width: 260px; height: 260px; background: #c084fc; top: 18%; right: -90px; animation-delay: -5s; }
+  .orb.c { width: 240px; height: 240px; background: #38bdf8; bottom: -70px; left: 26%; animation-delay: -9s; }
+  @media (prefers-color-scheme: dark) {
+    .orb { opacity: 0.24; }
+  }
+  @keyframes drift {
+    0% { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(28px, 22px) scale(1.08); }
+  }
+
+  /* Common animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes popIn {
+    0% { opacity: 0; transform: scale(0.94); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  @keyframes slideInRight {
+    from { transform: translateX(100%); opacity: 0.6; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+  @keyframes bubbleIn {
+    from { opacity: 0; transform: translateY(8px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 8px 24px rgba(79, 70, 229, 0.24); }
+    50% { box-shadow: 0 12px 34px rgba(147, 51, 234, 0.36); }
+  }
+
+  .anim-up { animation: fadeUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .anim-pop { animation: popIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+  /* Brand mark */
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+  .brand img {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    object-fit: cover;
+    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.22);
+    flex-shrink: 0;
+  }
+  .brand-name {
+    font-weight: 800;
+    font-size: 19px;
+    letter-spacing: -0.03em;
+    background: var(--grad-primary);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .ver-pill {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--grad-soft);
+    border: 1px solid var(--line);
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+
+  /* Buttons */
+  .btn {
+    min-height: 46px;
+    padding: 0 18px;
+    border-radius: 14px;
+    font-weight: 700;
+    font-size: 15px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: transform 0.14s ease, filter 0.16s ease, background 0.16s ease;
+  }
+  .btn-primary {
+    background: var(--grad-primary);
+    color: #fff;
+    box-shadow: 0 8px 22px rgba(79, 70, 229, 0.28);
+  }
+  .btn-primary:hover:not(:disabled) { filter: brightness(1.05); }
+  .btn-soft {
+    background: var(--grad-soft);
+    color: var(--accent);
+    border: 1px solid var(--line);
+  }
+  .btn-ghost {
+    background: var(--surface-muted);
+    color: var(--text);
+    border: 1px solid var(--line);
+  }
+  .btn-danger {
+    background: var(--danger-soft);
+    color: var(--danger);
+    border: 1px solid rgba(225, 29, 72, 0.18);
+  }
+  .btn-danger-solid {
+    background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+    color: #fff;
+    box-shadow: 0 6px 18px rgba(225, 29, 72, 0.28);
+  }
+  .btn-sm {
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 11px;
+    font-size: 13px;
+  }
+  .btn-block { width: 100%; }
+
+  /* Inputs */
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .field label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-sub);
+  }
+  .input, .textarea {
+    width: 100%;
+    min-height: 46px;
+    padding: 11px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface-solid);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .input:focus, .textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.16);
+  }
+  .textarea {
+    min-height: 150px;
+    resize: vertical;
+    line-height: 1.5;
+  }
+
+  /* Avatar */
+  .avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 15px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 16px;
+    color: #fff;
+    flex-shrink: 0;
+    box-shadow: 0 6px 14px rgba(15, 23, 42, 0.14);
+  }
+  .avatar.sm { width: 34px; height: 34px; border-radius: 11px; font-size: 13px; }
+  .avatar.lg { width: 64px; height: 64px; border-radius: 22px; font-size: 24px; }
+  .av-0 { background: linear-gradient(135deg, #2563eb, #6366f1); }
+  .av-1 { background: linear-gradient(135deg, #ec4899, #8b5cf6); }
+  .av-2 { background: linear-gradient(135deg, #0ea5e9, #10b981); }
+  .av-3 { background: linear-gradient(135deg, #f59e0b, #ef4444); }
+  .av-4 { background: linear-gradient(135deg, #14b8a6, #3b82f6); }
+  .av-group { background: linear-gradient(135deg, #4f46e5, #06b6d4); }
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-sm);
+    padding: 16px;
+  }
+
+  /* App Root */
+  #root {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* AUTH VIEW */
+  .auth-wrap {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: calc(20px + var(--safe-t)) 16px calc(24px + var(--safe-b));
+  }
+  .auth-card {
+    width: 100%;
+    max-width: 420px;
+    background: var(--surface);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1px solid var(--line);
+    border-radius: var(--r-xl);
+    box-shadow: var(--shadow-lg);
+    padding: 26px 22px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .auth-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .auth-hero h1 {
+    margin: 0 0 4px;
+    font-size: 26px;
+    letter-spacing: -0.03em;
+    font-weight: 800;
+  }
+  .auth-hero p {
+    margin: 0;
+    font-size: 14px;
+    color: var(--text-sub);
+    line-height: 1.45;
+  }
+  .seg-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4px;
+    padding: 4px;
+    background: var(--surface-muted);
+    border-radius: 14px;
+    border: 1px solid var(--line);
+  }
+  .seg-tabs.three { grid-template-columns: repeat(3, 1fr); }
+  .seg-tab {
+    min-height: 38px;
+    border-radius: 11px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text-sub);
+    transition: all 0.18s ease;
+  }
+  .seg-tab.active {
+    background: var(--surface-solid);
+    color: var(--accent);
+    box-shadow: var(--shadow-sm);
+  }
+  .auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .auth-link {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+    text-align: center;
+    padding: 6px;
+  }
+  .demo-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 13px;
+    border-radius: 14px;
+    background: var(--grad-soft);
+    border: 1px solid var(--line);
+    font-size: 13px;
+  }
+  .demo-box b { color: var(--accent); }
+
+  /* MAIN SHELL */
+  .app-shell {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 980px;
+    margin: 0 auto;
+    height: 100%;
+    overflow: hidden;
+    min-width: 0;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: calc(12px + var(--safe-t)) 18px 10px;
+    flex-shrink: 0;
+  }
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .icon-pill {
+    min-height: 36px;
+    min-width: 36px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-sub);
+    box-shadow: var(--shadow-sm);
+  }
+  .icon-pill.active {
+    background: var(--grad-soft);
+    color: var(--accent);
+    border-color: rgba(79,70,229,0.28);
+  }
+
+  .content {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 6px 16px calc(98px + var(--safe-b));
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .content > * {
+    flex-shrink: 0;
+  }
+
+  /* Home Greeting */
+  .hero-banner {
+    background: var(--grad-primary);
+    color: #fff;
+    border-radius: var(--r-xl);
+    padding: 22px 20px;
+    box-shadow: var(--shadow-md);
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+    animation: pulseGlow 6s ease-in-out infinite;
+  }
+  .hero-banner::after {
+    content: "";
+    position: absolute;
+    width: 180px;
+    height: 180px;
+    right: -46px;
+    top: -46px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.16);
+    pointer-events: none;
+  }
+  .hero-banner h2 {
+    margin: 0 0 6px;
+    font-size: clamp(20px, 4.2vw, 28px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.38;
+    padding: 2px 0;
+    word-break: keep-all;
+  }
+  .hero-banner p {
+    margin: 0;
+    font-size: 13.5px;
+    opacity: 0.92;
+  }
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .stat-chip {
+    background: rgba(255,255,255,0.18);
+    backdrop-filter: blur(8px);
+    border-radius: 14px;
+    padding: 10px 10px;
+    text-align: center;
+  }
+  .stat-chip .num {
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+  .stat-chip .lbl {
+    font-size: 11.5px;
+    opacity: 0.9;
+    margin-top: 3px;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .section-head h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  /* List Rows */
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .row-item {
+    width: 100%;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-radius: var(--r-md);
+    background: var(--surface-solid);
+    border: 1px solid var(--line);
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    transition: transform 0.14s ease, border-color 0.16s ease, background 0.16s ease;
+    min-width: 0;
+  }
+  .row-item:hover { border-color: var(--line-strong); }
+  .row-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .row-title-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .row-title {
+    font-weight: 700;
+    font-size: 15px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .row-time {
+    font-size: 12px;
+    color: var(--text-dim);
+    flex-shrink: 0;
+  }
+  .row-sub {
+    font-size: 13px;
+    color: var(--text-sub);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    color: #fff;
+    background: var(--grad-primary);
+    flex-shrink: 0;
+  }
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--grad-soft);
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+  .tag.ok { background: var(--ok-soft); color: var(--ok); }
+  .tag.danger { background: var(--danger-soft); color: var(--danger); }
+
+  /* Bottom Navigation */
+  .bottom-nav {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(10px + var(--safe-b));
+    width: calc(100% - 24px);
+    max-width: 520px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    padding: 6px;
+    border-radius: 22px;
+    background: var(--surface);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-lg);
+    z-index: 20;
+  }
+  .nav-btn {
+    min-height: 52px;
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-dim);
+    position: relative;
+    transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .nav-btn .ico { font-size: 19px; line-height: 1.1; }
+  .nav-btn.active {
+    color: #fff;
+    background: var(--grad-primary);
+    box-shadow: 0 6px 16px rgba(79, 70, 229, 0.30);
+  }
+  .nav-dot {
+    position: absolute;
+    top: 6px;
+    right: 22%;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #ef4444;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--surface-solid);
+  }
+
+  /* Chat Room Slide Screen */
+  .room-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    background:
+      radial-gradient(60% 50% at 8% 0%, var(--bg-1) 0%, transparent 70%),
+      radial-gradient(60% 50% at 100% 10%, var(--bg-2) 0%, transparent 70%),
+      var(--bg-1);
+    animation: slideInRight 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .room-inner {
+    width: 100%;
+    max-width: 820px;
+    margin: 0 auto;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .room-header {
+    padding: calc(10px + var(--safe-t)) 14px 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--line);
+    flex-shrink: 0;
+  }
+  .room-title-wrap {
+    flex: 1;
+    min-width: 0;
+  }
+  .room-title-wrap .t {
+    font-size: 16px;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .room-title-wrap .s {
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .room-msgs {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 14px 14px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .msg-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 7px;
+    animation: bubbleIn 0.22s ease both;
+  }
+  .msg-row.me { justify-content: flex-end; }
+  .msg-row.selectable {
+    padding: 4px 6px;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: background 0.14s ease;
+  }
+  .msg-row.selected {
+    background: rgba(79, 70, 229, 0.12);
+  }
+  .msg-check {
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    border: 2px solid var(--line-strong);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 800;
+    color: #fff;
+    flex-shrink: 0;
+    align-self: center;
+  }
+  .msg-row.selected .msg-check {
+    background: var(--grad-primary);
+    border-color: transparent;
+  }
+  .msg-col {
+    max-width: 72%;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .msg-sender {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-sub);
+    padding-left: 2px;
+  }
+  .msg-line {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+  }
+  .msg-row.me .msg-line { flex-direction: row-reverse; }
+  .bubble {
+    padding: 10px 13px;
+    border-radius: 18px;
+    font-size: 14.5px;
+    line-height: 1.45;
+    word-break: break-word;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
+  }
+  .msg-row.other .bubble {
+    background: var(--surface-solid);
+    border: 1px solid var(--line);
+    border-bottom-left-radius: 6px;
+  }
+  .msg-row.me .bubble {
+    background: var(--grad-primary);
+    color: #fff;
+    border-bottom-right-radius: 6px;
+  }
+  .msg-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+    flex-shrink: 0;
+  }
+  .msg-row.me .msg-meta { align-items: flex-end; }
+  .read-num {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--read-badge);
+    line-height: 1;
+  }
+  .msg-time {
+    font-size: 10.5px;
+    color: var(--text-dim);
+    white-space: nowrap;
+  }
+  .sys-pill {
+    align-self: center;
+    font-size: 12px;
+    color: var(--text-sub);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 5px 12px;
+    border-radius: 999px;
+    margin: 4px 0;
+  }
+  .file-bubble {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .file-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.18);
+  }
+  .msg-row.other .file-chip {
+    background: var(--surface-muted);
+  }
+  .file-preview-img {
+    max-width: 210px;
+    max-height: 180px;
+    border-radius: 12px;
+    object-fit: cover;
+    display: block;
+  }
+
+  .room-composer {
+    padding: 10px 12px calc(12px + var(--safe-b));
+    background: var(--surface);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-top: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .room-composer .input {
+    flex: 1;
+    min-height: 44px;
+    border-radius: 999px;
+    padding: 10px 16px;
+  }
+  .round-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .select-bar {
+    padding: 10px 14px calc(12px + var(--safe-b));
+    background: var(--surface-solid);
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .select-bar .actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .select-hint {
+    font-size: 12px;
+    color: var(--text-dim);
+    text-align: center;
+  }
+
+  /* Settings */
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .setting-row:last-child { border-bottom: none; }
+  .setting-row .info { flex: 1; min-width: 0; }
+  .setting-row .info .t { font-size: 15px; font-weight: 700; }
+  .setting-row .info .d { font-size: 12.5px; color: var(--text-dim); margin-top: 2px; line-height: 1.4; }
+
+  .switch {
+    width: 50px;
+    height: 30px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.36);
+    padding: 3px;
+    position: relative;
+    transition: background 0.2s ease;
+    flex-shrink: 0;
+  }
+  .switch.on { background: var(--grad-primary); }
+  .switch::after {
+    content: "";
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    background: #fff;
+    top: 3px;
+    left: 3px;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .switch.on::after { transform: translateX(20px); }
+
+  /* Chips */
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip {
+    min-height: 32px;
+    padding: 0 11px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    background: var(--surface-muted);
+    color: var(--text-sub);
+    border: 1px solid var(--line);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .chip.active {
+    background: var(--grad-primary);
+    color: #fff;
+    border-color: transparent;
+  }
+
+  /* Modal & Sheet */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(15, 23, 42, 0.42);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    animation: fadeUp 0.16s ease both;
+  }
+  .modal-card {
+    width: 100%;
+    max-width: 420px;
+    max-height: 86vh;
+    overflow-y: auto;
+    background: var(--surface-solid);
+    border: 1px solid var(--line);
+    border-radius: var(--r-xl);
+    box-shadow: var(--shadow-lg);
+    padding: 22px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    animation: popIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .modal-card h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .modal-card p {
+    margin: 0;
+    font-size: 14px;
+    color: var(--text-sub);
+    line-height: 1.5;
+  }
+  .modal-actions {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .modal-actions.single { grid-template-columns: 1fr; }
+
+  /* Toast */
+  .toast-wrap {
+    position: fixed;
+    top: calc(14px + var(--safe-t));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 90;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: calc(100% - 28px);
+    max-width: 440px;
+    pointer-events: none;
+  }
+  .toast {
+    pointer-events: auto;
+    background: rgba(15, 23, 42, 0.92);
+    color: #fff;
+    padding: 12px 15px;
+    border-radius: 16px;
+    font-size: 13.5px;
+    line-height: 1.4;
+    box-shadow: var(--shadow-lg);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    animation: popIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .toast.code-toast {
+    background: var(--grad-primary);
+  }
+  .toast b.otp {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 16px;
+    letter-spacing: 0.14em;
+    background: rgba(255,255,255,0.22);
+    padding: 2px 8px;
+    border-radius: 8px;
+  }
+
+  .empty {
+    text-align: center;
+    padding: 28px 16px;
+    color: var(--text-dim);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* Responsive grid & adaptive breakpoints */
+  .home-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+  .home-grid > *,
+  .card,
+  .row-item,
+  .app-shell,
+  .room-inner {
+    min-width: 0;
+  }
+
+  /* Compact phones (< 380px) */
+  @media (max-width: 380px) {
+    .topbar { padding: calc(10px + var(--safe-t)) 12px 8px; }
+    .content { padding: 4px 12px calc(92px + var(--safe-b)); }
+    .card { padding: 13px; border-radius: 20px; }
+    .hero-banner { padding: 18px 15px; border-radius: 22px; }
+    .stats-row { gap: 6px; }
+    .stat-chip { padding: 8px 6px; }
+    .stat-chip .num { font-size: 17px; }
+    .bottom-nav { width: calc(100% - 16px); padding: 5px; }
+    .nav-btn { min-height: 48px; font-size: 11px; }
+    .msg-col { max-width: 82%; }
+    .auth-card { padding: 20px 16px; }
+    .auth-hero h1 { font-size: 22px; }
+  }
+
+  /* Landscape / short height screens (phones sideways, split-screen) */
+  @media (max-height: 580px) {
+    .auth-wrap { align-items: flex-start; padding-top: calc(12px + var(--safe-t)); }
+    .auth-card { padding: 16px 18px; gap: 12px; }
+    .topbar { padding: calc(8px + var(--safe-t)) 16px 6px; }
+    .hero-banner { padding: 14px 18px; }
+    .stats-row { margin-top: 10px; }
+    .bottom-nav { bottom: calc(6px + var(--safe-b)); padding: 4px; }
+    .nav-btn { min-height: 44px; flex-direction: row; gap: 6px; }
+    .content { padding-bottom: calc(68px + var(--safe-b)); }
+    .modal-card { max-height: 92dvh; padding: 16px; }
+  }
+
+  /* Foldables & Tablets (600px ~ 959px) */
+  @media (min-width: 600px) {
+    .app-shell { max-width: 1080px; }
+    .content { padding: 8px 22px calc(98px + var(--safe-b)); gap: 16px; }
+    .home-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      align-items: start;
+    }
+    .room-overlay { padding: 18px; align-items: center; justify-content: center; }
+    .room-inner {
+      max-width: 820px;
+      max-height: 94dvh;
+      border-radius: var(--r-xl);
+      overflow: hidden;
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow-lg);
+      background: var(--bg-1);
+    }
+    .room-header { padding: 12px 18px; }
+    .room-composer { padding: 12px 16px; }
+    .msg-col { max-width: 66%; }
+    .auth-card { max-width: 460px; padding: 30px 28px; }
+  }
+
+  /* Tablet Landscape & PC / Desktop (>= 960px): True Left Sidebar Layout */
+  @media (min-width: 960px) {
+    .app-shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px 22px 18px 258px;
+      gap: 6px;
+    }
+    .topbar {
+      padding: 6px 4px 10px;
+    }
+    .content {
+      padding: 4px 4px 22px;
+      gap: 18px;
+    }
+    .hero-banner {
+      padding: 26px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .hero-banner .stats-row {
+      margin-top: 0;
+      min-width: 300px;
+      flex-shrink: 0;
+    }
+    .bottom-nav {
+      position: fixed;
+      top: 18px;
+      bottom: 18px;
+      left: max(18px, calc(50% - 622px));
+      transform: none;
+      width: 222px;
+      max-width: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 8px;
+      padding: 14px 12px;
+      border-radius: 26px;
+    }
+    .nav-btn {
+      width: 100%;
+      min-height: 50px;
+      flex-direction: row;
+      justify-content: flex-start;
+      padding: 0 16px;
+      gap: 12px;
+      font-size: 15px;
+      border-radius: 16px;
+    }
+    .nav-btn .ico { font-size: 20px; }
+    .nav-dot {
+      position: static;
+      margin-left: auto;
+      border: none;
+    }
+    .home-grid {
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+      gap: 18px;
+    }
+    .room-overlay {
+      padding: 24px 24px 24px 264px;
+    }
+    .room-inner {
+      max-width: 960px;
+      max-height: 92dvh;
+    }
+  }
+
+  /* Ultrawide monitors (>= 1440px) */
+  @media (min-width: 1440px) {
+    .app-shell {
+      max-width: 1420px;
+      padding-left: 274px;
+    }
+    .bottom-nav {
+      left: max(22px, calc(50% - 692px));
+      width: 232px;
+    }
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="aurora" aria-hidden="true">
+  <div class="orb a"></div>
+  <div class="orb b"></div>
+  <div class="orb c"></div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+<div id="root"></div>
+<div id="modalRoot"></div>
+<input type="file" id="hiddenFileInput" class="hidden" />
+
+<!--
+  =====================================================================
+  🔥 Google Firebase 연결 방법
+  =====================================================================
+  1. https://console.firebase.google.com/ 에서 프로젝트 생성
+  2. 빌드 > Authentication(이메일/비밀번호), Firestore Database, Storage 활성화
+  3. 프로젝트 설정 > 일반 > 내 앱(웹) 등록 후 아래 firebaseConfig 값 붙여넣기
+  4. 파일 상단 FIREBASE_CONFIG의 빈 문자열("")을 본인 값으로 채우고 저장!
+     - 값을 채우면 실제 Firebase와 자동 연결됩니다. (https:// 또는 localhost에서 실행 권장)
+     - 비워 두면 브라우저 localStorage 기반 로컬 모드로 동작합니다.
+  =====================================================================
+-->
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
+<script>
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCd1J5MvZthTw3XcL6s--N6FMaS9GEUtns",
+  authDomain: "master-calendar-40b17.firebaseapp.com",
+  projectId: "master-calendar-40b17",
+  storageBucket: "master-calendar-40b17.firebasestorage.app",
+  messagingSenderId: "18118192405",
+  appId: "1:18118192405:web:1a838c80ec99e19ba94d1c"
+};
+
+  function isFirebaseReady() {
+    return Boolean(
+      FIREBASE_CONFIG &&
+      FIREBASE_CONFIG.apiKey &&
+      FIREBASE_CONFIG.projectId &&
+      typeof window.firebase !== "undefined"
+    );
+  }
+
+  let fbApp = null, fbAuth = null, fbDb = null, fbStorage = null;
+  if (isFirebaseReady()) {
+    try {
+      fbApp = window.firebase.apps.length ? window.firebase.app() : window.firebase.initializeApp(FIREBASE_CONFIG);
+      fbAuth = window.firebase.auth();
+      fbDb = window.firebase.firestore();
+      fbStorage = window.firebase.storage();
+      console.log("[Docs] Firebase connected:", FIREBASE_CONFIG.projectId);
+    } catch (e) {
+      console.warn("[Docs] Firebase init failed, falling back to local mode:", e);
+    }
+  }
+
+</script>
+<script>
+(() => {
+  "use strict";
+
+  // ── Storage keys (split per concern) ──
+  const K = {
+    users: "docs_v1_users",
+    session: "docs_v1_session",
+    contacts: "docs_v1_contacts",
+    requests: "docs_v1_requests",
+    chats: "docs_v1_chats",
+    mails: "docs_v1_mails",
+    sound: "docs_v1_sound",
+    firebase: "docs_v1_firebase",
+  };
+
+  const FIVE_MIN = 5 * 60 * 1000;
+  const now = () => Date.now();
+
+  // Safe storage wrapper: uses localStorage when available, falls back to memory in sandboxed HTML viewers / iframes
+  const _memStore = Object.create(null);
+  const safeStorage = {
+    getItem(k) {
+      try { return window.localStorage.getItem(k); }
+      catch (_) { return Object.prototype.hasOwnProperty.call(_memStore, k) ? _memStore[k] : null; }
+    },
+    setItem(k, v) {
+      try { window.localStorage.setItem(k, v); }
+      catch (_) { _memStore[k] = String(v); }
+    },
+    removeItem(k) {
+      try { window.localStorage.removeItem(k); }
+      catch (_) { delete _memStore[k]; }
+    },
+  };
+
+  // ── Firebase 동기화 (설정값이 비어 있으면 기존 로컬 모드) ──
+  const CLOUD = Boolean(fbAuth && fbDb);
+  const cache = { users: [], contacts: [], requests: [], chats: [], mails: [] };
+  const NAME = { [K.users]: "users", [K.contacts]: "contacts", [K.requests]: "requests", [K.chats]: "chats", [K.mails]: "mails" };
+  let sessionId = null, unsubs = [], signingUp = false, composing = false, timer = null;
+  const clone = (v) => JSON.parse(JSON.stringify(v));
+  const FV = () => window.firebase.firestore.FieldValue;
+  const fail = (e) => { console.warn("[Docs]", e); toast("서버 저장/불러오기에 실패했어요. (" + (e.code || e.message) + ")"); };
+  const keyOf = (n, x) => (n === "contacts" ? `${x.ownerId}~${x.targetId}` : x.id);
+
+  // 바뀐 부분만 서버에 반영 (배열은 합치기/빼기로 동시 수정 충돌 방지)
+  function patch(ref, a, b) {
+    Object.keys(b).forEach((k) => {
+      if (k === "messages" || JSON.stringify(a[k]) === JSON.stringify(b[k])) return;
+      if (Array.isArray(a[k]) && Array.isArray(b[k])) {
+        const add = b[k].filter((v) => !a[k].includes(v));
+        const del = a[k].filter((v) => !b[k].includes(v));
+        if (add.length) ref.update({ [k]: FV().arrayUnion(...add) }).catch(fail);
+        if (del.length) ref.update({ [k]: FV().arrayRemove(...del) }).catch(fail);
+      } else ref.update({ [k]: b[k] }).catch(fail);
+    });
+  }
+
+  // 이미지는 Storage에 올리고, Storage를 쓸 수 없으면 메시지 문서에 직접 저장
+  async function addMessage(ref, msg) {
+    const m = clone(msg);
+    if (m.file && m.file.dataUrl && m.file.dataUrl.startsWith("data:") && fbStorage) {
+      try {
+        fbStorage.setMaxUploadRetryTime(8000);
+        const f = fbStorage.ref(`files/${fbAuth.currentUser.uid}/${m.id}`);
+        await f.putString(m.file.dataUrl, "data_url");
+        m.file.dataUrl = await f.getDownloadURL();
+      } catch (e) { console.warn("[Docs] Storage 업로드 실패", e); }
+    }
+    await ref.set(m);
+  }
+
+  function sync(n, before, after) {
+    const old = new Map(before.map((x) => [keyOf(n, x), x]));
+    after.forEach((x) => {
+      const id = keyOf(n, x), a = old.get(id), ref = fbDb.collection(n).doc(id);
+      old.delete(id);
+      if (!a) { const { messages, ...doc } = x; ref.set(doc).catch(fail); }
+      else patch(ref, a, x);
+      if (n !== "chats") return;
+      const prev = new Map(((a && a.messages) || []).map((m) => [m.id, m]));
+      (x.messages || []).forEach((m) => {
+        const mref = ref.collection("messages").doc(m.id);
+        if (prev.has(m.id)) patch(mref, prev.get(m.id), m);
+        else addMessage(mref, m).catch(fail);
+      });
+    });
+    old.forEach((_, id) => fbDb.collection(n).doc(id).delete().catch(fail));
+  }
+
+  // 입력 중인 글자와 커서를 유지하면서 다시 그리기
+  function refresh() {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (composing) return refresh();
+      const root = document.getElementById("root");
+      const kept = [...root.querySelectorAll("input[id], textarea[id]")].map((el) => [el.id, el.value]);
+      const focus = document.activeElement && root.contains(document.activeElement) ? document.activeElement.id : "";
+      if (sessionId && ui.openChatId) markChatRead(ui.openChatId, sessionId);
+      render();
+      kept.forEach(([id, v]) => { const el = document.getElementById(id); if (el) el.value = v; });
+      const el = focus && document.getElementById(focus);
+      if (el) el.focus();
+      root.querySelectorAll(".anim-up, .anim-pop").forEach((x) => (x.style.animation = "none"));
+    }, 80);
+  }
+  document.addEventListener("compositionstart", () => (composing = true));
+  document.addEventListener("compositionend", () => (composing = false));
+
+  function stop() {
+    unsubs.forEach((u) => u());
+    unsubs = [];
+    sessionId = null;
+    Object.keys(cache).forEach((k) => (cache[k] = []));
+  }
+
+  function listen(n, queries) {
+    const parts = queries.map(() => []);
+    queries.forEach((q, i) => unsubs.push(q.onSnapshot((snap) => {
+      parts[i] = snap.docs.map((d) => d.data());
+      cache[n] = [...new Map(parts.flat().map((x) => [keyOf(n, x), x])).values()];
+      refresh();
+    }, fail)));
+  }
+
+  function listenChats(id) {
+    const msgSubs = new Map();
+    unsubs.push(() => msgSubs.forEach((u) => u()));
+    unsubs.push(fbDb.collection("chats").where("members", "array-contains", id).onSnapshot((snap) => {
+      cache.chats = snap.docs.map((d) => {
+        const old = cache.chats.find((c) => c.id === d.id);
+        return { ...d.data(), messages: old ? old.messages : [] };
+      });
+      snap.docs.forEach((d) => {
+        if (msgSubs.has(d.id)) return;
+        msgSubs.set(d.id, d.ref.collection("messages").orderBy("at").onSnapshot((ms) => {
+          const c = cache.chats.find((x) => x.id === d.id);
+          if (c) c.messages = ms.docs.map((m) => m.data());
+          refresh();
+        }, fail));
+      });
+      refresh();
+    }, fail));
+  }
+
+  function startCloud() {
+    fbAuth.onAuthStateChanged(async (au) => {
+      if (signingUp) return;
+      stop();
+      if (!au) return refresh();
+      try {
+        const map = await fbDb.collection("uids").doc(au.uid).get();
+        if (!map.exists) return fbAuth.signOut();
+        const id = (sessionId = map.data().id);
+        const col = (n) => fbDb.collection(n);
+        listen("users", [col("users")]);
+        listen("contacts", [col("contacts").where("ownerId", "==", id), col("contacts").where("targetId", "==", id)]);
+        listen("requests", [col("requests").where("from", "==", id), col("requests").where("to", "==", id)]);
+        listen("mails", [col("mails").where("from", "==", id), col("mails").where("to", "array-contains", id)]);
+        listenChats(id);
+      } catch (e) { fail(e); }
+    });
+  }
+
+  async function cloudSignup(name, id, email, pw) {
+    if (!/^[A-Za-z0-9_-]{3,30}$/.test(id)) return toast("아이디는 영문/숫자 3~30자로 입력해 주세요.");
+    signingUp = true;
+    let cred = null;
+    try {
+      if ((await fbDb.collection("usernames").doc(id).get()).exists) return toast("이미 사용 중인 아이디예요.");
+      cred = await fbAuth.createUserWithEmailAndPassword(email, pw);
+      const uid = cred.user.uid, batch = fbDb.batch();
+      batch.set(fbDb.collection("usernames").doc(id), { uid, email });
+      batch.set(fbDb.collection("uids").doc(uid), { id });
+      batch.set(fbDb.collection("users").doc(id), { id, uid, name, email, color: Math.floor(Math.random() * 5) });
+      await batch.commit();
+      await fbAuth.signOut();
+      sfx.ok();
+      ui.authMode = "login";
+      toast("회원가입 완료! 이제 로그인해 주세요.");
+      render();
+    } catch (e) {
+      if (cred) await cred.user.delete().catch(() => {});
+      sfx.err();
+      toast(e.code === "auth/email-already-in-use" ? "이미 등록된 이메일이에요."
+        : e.code === "auth/weak-password" ? "비밀번호는 6자 이상이어야 해요."
+        : "가입에 실패했어요. (" + (e.code || e.message) + ")");
+    } finally { signingUp = false; }
+  }
+
+  async function cloudLogin(id, pw) {
+    try {
+      const doc = id && !id.includes("/") ? await fbDb.collection("usernames").doc(id).get() : null;
+      if (!doc || !doc.exists) throw new Error("no user");
+      ui.tab = "home";
+      await fbAuth.signInWithEmailAndPassword(doc.data().email, pw);
+      sfx.ok();
+    } catch (_) { sfx.err(); toast("아이디 또는 비밀번호가 맞지 않아요."); }
+  }
+
+  // 탈퇴: 프로필, 아이디, 로그인 계정 삭제
+  async function cloudWithdraw(id) {
+    const au = fbAuth.currentUser;
+    stop();
+    try {
+      const batch = fbDb.batch();
+      [["users", id], ["usernames", id], ["uids", au.uid]].forEach(([c, d]) => batch.delete(fbDb.collection(c).doc(d)));
+      await batch.commit();
+      await au.delete();
+    } catch (e) { fail(e); await fbAuth.signOut(); }
+  }
+
+  function loadJSON(key, fallback) {
+    if (CLOUD && NAME[key]) return clone(cache[NAME[key]]);
+    try {
+      const raw = safeStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+  function saveJSON(key, val) {
+    if (CLOUD && NAME[key]) {
+      const n = NAME[key], before = cache[n];
+      cache[n] = clone(val);
+      sync(n, before, cache[n]);
+      return;
+    }
+    try {
+      safeStorage.setItem(key, JSON.stringify(val));
+    } catch (_) {}
+  }
+
+  // ── Sound Effects (AudioContext safe) ──
+  let audioCtx = null;
+  let soundOn = loadJSON(K.sound, true);
+
+  function getAudio() {
+    if (!soundOn) return null;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      return audioCtx;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function playTone(freq, dur = 0.08, type = "sine", gainVal = 0.07, endFreq = null) {
+    const ctx = getAudio();
+    if (!ctx) return;
+    try {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, ctx.currentTime);
+      if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, ctx.currentTime + dur);
+      g.gain.setValueAtTime(0.0001, ctx.currentTime);
+      g.gain.linearRampToValueAtTime(gainVal, ctx.currentTime + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+      o.connect(g);
+      g.connect(ctx.destination);
+      o.start();
+      o.stop(ctx.currentTime + dur + 0.02);
+    } catch (_) {}
+  }
+
+  const sfx = {
+    tap: () => playTone(520, 0.05, "triangle", 0.045, 660),
+    send: () => {
+      playTone(440, 0.07, "sine", 0.055, 660);
+      setTimeout(() => playTone(660, 0.08, "sine", 0.045, 880), 45);
+    },
+    receive: () => playTone(680, 0.11, "sine", 0.045, 560),
+    del: () => playTone(240, 0.09, "triangle", 0.06, 130),
+    ok: () => {
+      playTone(523, 0.08, "sine", 0.055);
+      setTimeout(() => playTone(784, 0.14, "sine", 0.055), 75);
+    },
+    err: () => {
+      playTone(260, 0.09, "sawtooth", 0.035);
+      setTimeout(() => playTone(190, 0.12, "sawtooth", 0.035), 95);
+    },
+  };
+
+  // ── Clean Production Initialization (체험 계정 없음) ──
+  function seedIfEmpty() {
+    if (!safeStorage.getItem(K.users)) saveJSON(K.users, []);
+    if (!safeStorage.getItem(K.contacts)) saveJSON(K.contacts, []);
+    if (!safeStorage.getItem(K.requests)) saveJSON(K.requests, []);
+    if (!safeStorage.getItem(K.chats)) saveJSON(K.chats, []);
+    if (!safeStorage.getItem(K.mails)) saveJSON(K.mails, []);
+    if (!safeStorage.getItem(K.firebase)) saveJSON(K.firebase, FIREBASE_CONFIG);
+  }
+  seedIfEmpty();
+
+  // ── State accessors ──
+  const getUsers = () => loadJSON(K.users, []);
+  const setUsers = (v) => saveJSON(K.users, v);
+  const getSession = () => (CLOUD ? sessionId && { userId: sessionId } : loadJSON(K.session, null));
+  const setSession = (v) => {
+    if (CLOUD) { if (!v) { stop(); fbAuth.signOut(); } return; }
+    v ? saveJSON(K.session, v) : safeStorage.removeItem(K.session);
+  };
+  // 계정별 연락처 완전 분리 저장 (docs_v1_contacts_{userId})
+  function contactsKey(uid) {
+    return `${K.contacts}_${uid}`;
+  }
+  function getContactsFor(uid) {
+    if (!uid) return [];
+    if (CLOUD) return loadJSON(K.contacts, []).filter((c) => c.ownerId === uid);
+    const own = loadJSON(contactsKey(uid), null);
+    if (Array.isArray(own)) return own;
+    // 이전 공용 키에 남아 있는 본인 항목만 이관
+    const legacy = loadJSON(K.contacts, []).filter((c) => c.ownerId === uid);
+    saveJSON(contactsKey(uid), legacy);
+    return legacy;
+  }
+  function setContactsFor(uid, list) {
+    if (!uid) return;
+    if (CLOUD) return saveJSON(K.contacts, [...cache.contacts.filter((c) => c.ownerId !== uid), ...list]);
+    saveJSON(contactsKey(uid), list);
+  }
+  function getContacts() {
+    const u = me();
+    return u ? getContactsFor(u.id) : [];
+  }
+  function setContacts(list) {
+    const u = me();
+    if (!u) return;
+    setContactsFor(u.id, list);
+  }
+  const getRequests = () => loadJSON(K.requests, []);
+  const setRequests = (v) => saveJSON(K.requests, v);
+  const getChats = () => loadJSON(K.chats, []);
+  const setChats = (v) => saveJSON(K.chats, v);
+  const getMails = () => loadJSON(K.mails, []);
+  const setMails = (v) => saveJSON(K.mails, v);
+  const getFirebase = () => loadJSON(K.firebase, { enabled: false, apiKey: "", authDomain: "", projectId: "", storageBucket: "", messagingSenderId: "", appId: "" });
+  const setFirebase = (v) => saveJSON(K.firebase, v);
+
+  function userById(id) {
+    return getUsers().find((u) => u.id === id) || null;
+  }
+  function me() {
+    const s = getSession();
+    return s ? userById(s.userId) : null;
+  }
+  function myContacts(myId) {
+    return getContactsFor(myId);
+  }
+  function displayName(myId, targetId) {
+    const rel = getContactsFor(myId).find((c) => c.targetId === targetId);
+    if (rel && rel.nickname && rel.nickname.trim()) return rel.nickname.trim();
+    const u = userById(targetId);
+    return u ? u.name : targetId;
+  }
+  function isContact(myId, targetId) {
+    return getContactsFor(myId).some((c) => c.targetId === targetId);
+  }
+  function fmtTime(ts) {
+    const d = new Date(ts);
+    const diff = now() - ts;
+    if (diff < 60 * 1000) return "방금";
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mm = String(d.getMinutes()).padStart(2, "0");
+    const sameDay = new Date().toDateString() === d.toDateString();
+    if (sameDay) return `${hh}:${mm}`;
+    return `${d.getMonth() + 1}/${d.getDate()}`;
+  }
+  function fmtClock(ts) {
+    const d = new Date(ts);
+    const h = d.getHours();
+    const ampm = h < 12 ? "오전" : "오후";
+    const h12 = h % 12 === 0 ? 12 : h % 12;
+    return `${ampm} ${h12}:${String(d.getMinutes()).padStart(2, "0")}`;
+  }
+  function esc(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+  function genCode() {
+    return String(Math.floor(100000 + Math.random() * 900000));
+  }
+  function avatarHtml(user, size = "", forceGroup = false) {
+    if (forceGroup) return `<div class="avatar ${size} av-group">👥</div>`;
+    const c = user && typeof user.color === "number" ? user.color % 5 : 0;
+    const ch = user && user.name ? user.name.slice(0, 1) : "?";
+    return `<div class="avatar ${size} av-${c}">${esc(ch)}</div>`;
+  }
+  function brandHtml() {
+    return `
+      <div class="brand">
+        <img src="data:image/png;base64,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" alt="Docs 로고" />
+        <span class="brand-name">Docs</span>
+        <span class="ver-pill">v1.0.0</span>
+      </div>`;
+  }
+
+  // ── UI runtime state ──
+  const ui = {
+    authMode: "login", // login | signup | reset
+    tab: "home", // home | chat | mail | settings
+    mailBox: "inbox", // inbox | sent | compose
+    openChatId: null,
+    selectMode: false,
+    selectedMsgIds: new Set(),
+    composeTo: "",
+    composeSubject: "",
+    composeBody: "",
+    searchContactId: "",
+  };
+
+  // ── Toast ──
+  function toast(msg, opts = {}) {
+    const wrap = document.getElementById("toastWrap");
+    const el = document.createElement("div");
+    el.className = "toast" + (opts.code ? " code-toast" : "");
+    el.innerHTML = opts.code
+      ? `<span>${esc(msg)}</span><b class="otp">${esc(opts.code)}</b>`
+      : `<span>${esc(msg)}</span>`;
+    wrap.appendChild(el);
+    setTimeout(() => {
+      el.style.transition = "opacity 0.25s ease, transform 0.25s ease";
+      el.style.opacity = "0";
+      el.style.transform = "translateY(-8px)";
+      setTimeout(() => el.remove(), 260);
+    }, opts.ms || (opts.code ? 6500 : 2800));
+  }
+
+  // ── Modal helper ──
+  function closeModal() {
+    document.getElementById("modalRoot").innerHTML = "";
+  }
+  function showModal(html, onReady) {
+    const root = document.getElementById("modalRoot");
+    root.innerHTML = `<div class="modal-backdrop" id="mBackdrop"><div class="modal-card">${html}</div></div>`;
+    const bd = document.getElementById("mBackdrop");
+    bd.addEventListener("click", (e) => {
+      if (e.target === bd) { sfx.tap(); closeModal(); }
+    });
+    if (onReady) onReady(root.querySelector(".modal-card"));
+  }
+
+  // ── Chat Helpers ──
+  function visibleChatsForMe(myId) {
+    return getChats()
+      .filter((c) => c.members.includes(myId) && !(c.hiddenFor || []).includes(myId))
+      .map((c) => {
+        const msgs = (c.messages || []).filter((m) => !(m.deletedFor || []).includes(myId));
+        const last = msgs[msgs.length - 1] || null;
+        const unread = msgs.filter((m) => m.from !== myId && (m.unreadBy || []).includes(myId)).length;
+        return { ...c, visibleMessages: msgs, last, lastTime: last ? last.at : 0, unread };
+      })
+      .sort((a, b) => b.lastTime - a.lastTime);
+  }
+
+  function chatDisplayTitle(chat, myId) {
+    if (chat.type === "group") return chat.title || "그룹 채팅";
+    const otherId = chat.members.find((id) => id !== myId) || myId;
+    return displayName(myId, otherId);
+  }
+
+  function openOrCreateDM(targetId) {
+    const u = me();
+    if (!u) return;
+    if (!isContact(u.id, targetId)) {
+      sfx.err();
+      toast("연락처에 추가된 사람과만 문자할 수 있어요.");
+      return;
+    }
+    const chats = getChats();
+    let chat = chats.find((c) => c.type === "dm" && c.members.includes(u.id) && c.members.includes(targetId));
+    if (!chat) {
+      chat = {
+        id: `c_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        type: "dm",
+        title: "",
+        members: [u.id, targetId],
+        hiddenFor: [],
+        messages: [],
+      };
+      chats.push(chat);
+      setChats(chats);
+    } else if ((chat.hiddenFor || []).includes(u.id)) {
+      chat.hiddenFor = chat.hiddenFor.filter((id) => id !== u.id);
+      setChats(chats);
+    }
+    markChatRead(chat.id, u.id);
+    ui.tab = "chat";
+    ui.openChatId = chat.id;
+    ui.selectMode = false;
+    ui.selectedMsgIds.clear();
+    render();
+  }
+
+  function markChatRead(chatId, myId) {
+    const chats = getChats();
+    const chat = chats.find((c) => c.id === chatId);
+    if (!chat) return;
+    let changed = false;
+    chat.messages.forEach((m) => {
+      if (m.unreadBy && m.unreadBy.includes(myId)) {
+        m.unreadBy = m.unreadBy.filter((id) => id !== myId);
+        changed = true;
+      }
+    });
+    if (changed) setChats(chats);
+  }
+
+  // 실제 모드: 자동 가상 답장 비활성화 (Firebase 연동 시 실시간 수신)
+  function scheduleDemoReply() {
+    return;
+  }
+
+  function scrollChatBottom() {
+    requestAnimationFrame(() => {
+      const box = document.getElementById("roomMsgs");
+      if (box) box.scrollTop = box.scrollHeight;
+    });
+  }
+
+  // ── Main Render ──
+  function render() {
+    const root = document.getElementById("root");
+    const user = me();
+    if (!user) {
+      root.innerHTML = renderAuth();
+      bindAuth();
+      return;
+    }
+
+    const chats = visibleChatsForMe(user.id);
+    const totalUnreadChat = chats.reduce((s, c) => s + c.unread, 0);
+    const pendingIn = getRequests().filter((r) => r.to === user.id);
+    const unreadMail = getMails().filter((m) => m.to.includes(user.id) && !(m.deletedFor || []).includes(user.id) && !(m.readBy || []).includes(user.id)).length;
+
+    let bodyHtml = "";
+    if (ui.tab === "home") bodyHtml = renderHome(user, chats, pendingIn);
+    else if (ui.tab === "chat") bodyHtml = renderChatList(user, chats);
+    else if (ui.tab === "mail") bodyHtml = renderMail(user);
+    else if (ui.tab === "settings") bodyHtml = renderSettings(user);
+
+    root.innerHTML = `
+      <div class="app-shell">
+        <header class="topbar">
+          ${brandHtml()}
+          <div class="topbar-right">
+            <button class="icon-pill ${soundOn ? "active" : ""}" id="topSoundBtn" title="효과음">
+              ${soundOn ? "🔊" : "🔇"} <span>${soundOn ? "ON" : "OFF"}</span>
+            </button>
+          </div>
+        </header>
+        <main class="content" id="mainContent">${bodyHtml}</main>
+      </div>
+      <nav class="bottom-nav" aria-label="하단 탭">
+        <button class="nav-btn ${ui.tab === "home" ? "active" : ""}" data-tab="home">
+          <span class="ico">🏠</span><span>홈</span>
+          ${pendingIn.length ? `<span class="nav-dot">${pendingIn.length}</span>` : ""}
+        </button>
+        <button class="nav-btn ${ui.tab === "chat" ? "active" : ""}" data-tab="chat">
+          <span class="ico">💬</span><span>문자</span>
+          ${totalUnreadChat ? `<span class="nav-dot">${totalUnreadChat}</span>` : ""}
+        </button>
+        <button class="nav-btn ${ui.tab === "mail" ? "active" : ""}" data-tab="mail">
+          <span class="ico">✉️</span><span>메일</span>
+          ${unreadMail ? `<span class="nav-dot">${unreadMail}</span>` : ""}
+        </button>
+        <button class="nav-btn ${ui.tab === "settings" ? "active" : ""}" data-tab="settings">
+          <span class="ico">⚙️</span><span>설정</span>
+        </button>
+      </nav>
+      ${ui.openChatId ? renderChatRoom(user, ui.openChatId) : ""}
+    `;
+
+    bindShell(user);
+    if (ui.openChatId) {
+      bindChatRoom(user, ui.openChatId);
+      scrollChatBottom();
+    }
+  }
+
+  // ── Auth Render & Bind ──
+  function renderAuth() {
+    const mode = ui.authMode;
+    let formHtml = "";
+    if (mode === "login") {
+      formHtml = `
+        <div class="auth-hero">
+          <h1>Docs에 다시 오신 걸 환영해요</h1>
+          <p>문자 · 그룹 채팅 · 메일 · 파일 공유를 한 곳에서.</p>
+        </div>
+        <form class="auth-form" id="loginForm">
+          <div class="field"><label>아이디</label><input class="input" id="loginId" placeholder="아이디 입력" autocomplete="username" /></div>
+          <div class="field"><label>비밀번호</label><input class="input" id="loginPw" type="password" placeholder="비밀번호 입력" autocomplete="current-password" /></div>
+          <button type="submit" class="btn btn-primary btn-block">로그인</button>
+        </form>
+      `;
+    } else if (mode === "signup") {
+      formHtml = `
+        <div class="auth-hero">
+          <h1>새 계정 만들기</h1>
+          <p>정보를 입력하면 바로 계정이 만들어져요.</p>
+        </div>
+        <form class="auth-form" id="signupForm">
+          <div class="field"><label>이름</label><input class="input" id="suName" placeholder="예: 홍길동" /></div>
+          <div class="field"><label>아이디</label><input class="input" id="suId" placeholder="영문/숫자 아이디" /></div>
+          <div class="field"><label>이메일</label><input class="input" id="suEmail" type="email" placeholder="name@example.com" /></div>
+          <div class="field"><label>비밀번호</label><input class="input" id="suPw" type="password" placeholder="비밀번호" /></div>
+          <div class="field"><label>비밀번호 재입력</label><input class="input" id="suPw2" type="password" placeholder="비밀번호 다시 입력" /></div>
+          <button type="submit" class="btn btn-primary btn-block">가입하기</button>
+        </form>
+      `;
+    }
+
+    return `
+      <div class="auth-wrap">
+        <div class="auth-card anim-pop">
+          <div class="auth-head">
+            ${brandHtml()}
+            <button class="icon-pill ${soundOn ? "active" : ""}" id="authSoundBtn">${soundOn ? "🔊" : "🔇"}</button>
+          </div>
+          ${mode !== "reset" ? `
+            <div class="seg-tabs">
+              <button class="seg-tab ${mode === "login" ? "active" : ""}" data-auth="login">로그인</button>
+              <button class="seg-tab ${mode === "signup" ? "active" : ""}" data-auth="signup">회원가입</button>
+            </div>
+          ` : ""}
+          ${formHtml}
+        </div>
+      </div>
+    `;
+  }
+
+  function bindAuth() {
+    document.querySelectorAll("[data-auth]").forEach((btn) => {
+      btn.onclick = () => {
+        sfx.tap();
+        ui.authMode = btn.dataset.auth;
+        render();
+      };
+    });
+    const snd = document.getElementById("authSoundBtn");
+    if (snd) snd.onclick = () => { toggleSound(); render(); };
+
+    const loginForm = document.getElementById("loginForm");
+    if (loginForm) {
+      loginForm.onsubmit = (e) => {
+        e.preventDefault();
+        const id = document.getElementById("loginId").value.trim();
+        const pw = document.getElementById("loginPw").value;
+        if (CLOUD) return cloudLogin(id, pw);
+        const u = getUsers().find((x) => x.id === id && x.pw === pw);
+        if (!u) {
+          sfx.err();
+          toast("아이디 또는 비밀번호가 맞지 않아요.");
+          return;
+        }
+        sfx.ok();
+        setSession({ userId: u.id });
+        ui.tab = "home";
+        render();
+      };
+    }
+
+    const signupForm = document.getElementById("signupForm");
+    if (signupForm) {
+      signupForm.onsubmit = (e) => {
+        e.preventDefault();
+        const name = document.getElementById("suName").value.trim();
+        const id = document.getElementById("suId").value.trim();
+        const email = document.getElementById("suEmail").value.trim();
+        const pw = document.getElementById("suPw").value;
+        const pw2 = document.getElementById("suPw2").value;
+        if (!name || !id || !email || !pw || !pw2) { sfx.err(); toast("모든 항목을 입력해 주세요."); return; }
+        if (pw !== pw2) { sfx.err(); toast("비밀번호가 서로 달라요."); return; }
+        if (CLOUD) return cloudSignup(name, id, email, pw);
+        const users = getUsers();
+        if (users.some((x) => x.id === id)) { sfx.err(); toast("이미 사용 중인 아이디예요."); return; }
+        if (users.some((x) => x.email === email)) { sfx.err(); toast("이미 등록된 이메일이에요."); return; }
+        const list = getUsers();
+        list.push({ id, name, email, pw, color: list.length % 5 });
+        setUsers(list);
+        sfx.ok();
+        ui.authMode = "login";
+        toast("회원가입 완료! 이제 로그인해 주세요.");
+        render();
+      };
+    }
+  }
+
+  // ── Home Tab ──
+  function renderHome(user, chats, pendingIn) {
+    const contacts = myContacts(user.id);
+    const pendingOut = getRequests().filter((r) => r.from === user.id);
+    const unreadMail = getMails().filter((m) => m.to.includes(user.id) && !(m.deletedFor || []).includes(user.id) && !(m.readBy || []).includes(user.id)).length;
+
+    return `
+      <section class="hero-banner anim-up">
+        <div style="min-width:0;">
+          <h2>${esc(user.name)}님 안녕하세요!</h2>
+          <p>@${esc(user.id)} · 오늘도 Docs로 가볍게 소통해 보세요.</p>
+        </div>
+        <div class="stats-row">
+          <div class="stat-chip"><div class="num">${chats.length}</div><div class="lbl">최근 대화</div></div>
+          <div class="stat-chip"><div class="num">${contacts.length}</div><div class="lbl">연락처</div></div>
+          <div class="stat-chip"><div class="num">${unreadMail}</div><div class="lbl">안 읽은 메일</div></div>
+        </div>
+      </section>
+
+      <div class="home-grid">
+        <section class="card anim-up">
+          <div class="section-head">
+            <h3>🕒 최근 대화</h3>
+            <button class="btn btn-soft btn-sm" data-go-tab="chat">전체 보기</button>
+          </div>
+          ${chats.length ? `
+            <div class="list">
+              ${chats.slice(0, 5).map((c) => {
+                const title = chatDisplayTitle(c, user.id);
+                const other = c.type === "dm" ? userById(c.members.find((id) => id !== user.id)) : null;
+                const preview = c.last
+                  ? (c.last.deletedAll ? "삭제된 메시지입니다." : (c.last.file ? `📎 ${c.last.file.name}` : c.last.text))
+                  : "아직 대화가 없어요.";
+                return `
+                  <button class="row-item" data-open-chat="${esc(c.id)}">
+                    ${avatarHtml(other, "", c.type === "group")}
+                    <div class="row-body">
+                      <div class="row-title-line">
+                        <span class="row-title">${esc(title)} ${c.type === "group" ? `<span class="tag">${c.members.length}</span>` : ""}</span>
+                        <span class="row-time">${c.last ? fmtTime(c.last.at) : ""}</span>
+                      </div>
+                      <div class="row-title-line">
+                        <span class="row-sub">${esc(preview)}</span>
+                        ${c.unread ? `<span class="badge">${c.unread}</span>` : ""}
+                      </div>
+                    </div>
+                  </button>`;
+              }).join("")}
+            </div>
+          ` : `<div class="empty">아직 최근 대화가 없어요.<br/>연락처를 눌러 대화를 시작해 보세요!</div>`}
+        </section>
+
+        <section class="card anim-up">
+          <div class="section-head">
+            <h3>👥 연락처</h3>
+            <span class="tag">${contacts.length}명</span>
+          </div>
+          <form id="addContactForm" style="display:flex;gap:8px;margin-bottom:12px;">
+            <input class="input" id="contactSearchInput" value="${esc(ui.searchContactId)}" placeholder="상대 아이디 입력" style="min-height:42px;" />
+            <button type="submit" class="btn btn-primary btn-sm" style="min-height:42px;flex-shrink:0;">요청</button>
+          </form>
+
+          ${pendingIn.length ? `
+            <div style="margin-bottom:10px;display:flex;flex-direction:column;gap:6px;">
+              ${pendingIn.map((r) => {
+                const u = userById(r.from);
+                return `
+                  <div class="row-item" style="background:var(--grad-soft);">
+                    ${avatarHtml(u, "sm")}
+                    <div class="row-body">
+                      <div class="row-title">${esc(u ? u.name : r.from)} <span class="tag">요청</span></div>
+                      <div class="row-sub">@${esc(r.from)}님이 연락처 추가를 요청했어요</div>
+                    </div>
+                    <div style="display:flex;gap:5px;flex-shrink:0;">
+                      <button class="btn btn-primary btn-sm" data-accept-req="${esc(r.id)}">수락</button>
+                      <button class="btn btn-ghost btn-sm" data-decline-req="${esc(r.id)}">거절</button>
+                    </div>
+                  </div>`;
+              }).join("")}
+            </div>` : ""}
+
+          ${pendingOut.length ? `<div style="margin-bottom:10px;font-size:12px;color:var(--text-dim);">보낸 요청 대기 중: ${pendingOut.map((r) => "@" + esc(r.to)).join(", ")}</div>` : ""}
+
+          ${contacts.length ? `
+            <div class="list">
+              ${contacts.map((c) => {
+                const u = userById(c.targetId);
+                const dName = displayName(user.id, c.targetId);
+                return `
+                  <button class="row-item" data-contact-info="${esc(c.targetId)}">
+                    ${avatarHtml(u, "sm")}
+                    <div class="row-body">
+                      <div class="row-title">${esc(dName)} ${c.nickname ? `<span class="tag">별명</span>` : ""}</div>
+                      <div class="row-sub">@${esc(c.targetId)}</div>
+                    </div>
+                    <span style="color:var(--text-dim);font-size:16px;">›</span>
+                  </button>`;
+              }).join("")}
+            </div>
+          ` : `<div class="empty">아직 연락처가 없어요. 아이디로 추가 요청을 보내 보세요!</div>`}
+        </section>
+      </div>
+    `;
+  }
+
+  // ── Chat List Tab ──
+  function renderChatList(user, chats) {
+    return `
+      <section class="card anim-up">
+        <div class="section-head">
+          <h3>💬 문자 · 그룹 채팅</h3>
+          <button class="btn btn-primary btn-sm" id="newGroupBtn">+ 그룹 채팅</button>
+        </div>
+        ${chats.length ? `
+          <div class="list">
+            ${chats.map((c) => {
+              const title = chatDisplayTitle(c, user.id);
+              const other = c.type === "dm" ? userById(c.members.find((id) => id !== user.id)) : null;
+              const preview = c.last
+                ? (c.last.deletedAll ? "삭제된 메시지입니다." : (c.last.file ? `📎 ${c.last.file.name}` : c.last.text))
+                : "대화를 시작해 보세요.";
+              return `
+                <button class="row-item" data-open-chat="${esc(c.id)}">
+                  ${avatarHtml(other, "", c.type === "group")}
+                  <div class="row-body">
+                    <div class="row-title-line">
+                      <span class="row-title">${esc(title)} ${c.type === "group" ? `<span class="tag">${c.members.length}명</span>` : ""}</span>
+                      <span class="row-time">${c.last ? fmtTime(c.last.at) : ""}</span>
+                    </div>
+                    <div class="row-title-line">
+                      <span class="row-sub">${esc(preview)}</span>
+                      ${c.unread ? `<span class="badge">${c.unread}</span>` : ""}
+                    </div>
+                  </div>
+                </button>`;
+            }).join("")}
+          </div>
+        ` : `<div class="empty">진행 중인 대화가 없어요.<br/>홈에서 연락처를 눌러 1:1 채팅을 열거나 새 그룹 채팅을 만들어 보세요!</div>`}
+      </section>
+    `;
+  }
+
+  // ── Chat Room Slide View ──
+  function renderChatRoom(user, chatId) {
+    const chat = visibleChatsForMe(user.id).find((c) => c.id === chatId);
+    if (!chat) return "";
+    const title = chatDisplayTitle(chat, user.id);
+    const msgs = chat.visibleMessages;
+
+    const selectedArr = msgs.filter((m) => ui.selectedMsgIds.has(m.id));
+    const canDeleteAll = selectedArr.length > 0 && selectedArr.every(
+      (m) => m.from === user.id && !m.deletedAll && (now() - m.at) <= FIVE_MIN
+    );
+
+    return `
+      <div class="room-overlay" id="roomOverlay">
+        <div class="room-inner">
+          <header class="room-header">
+            <button class="btn btn-ghost btn-sm" id="roomBackBtn">← 목록</button>
+            <div class="room-title-wrap">
+              <div class="t">${esc(title)}</div>
+              <div class="s">${chat.type === "group" ? `그룹 · ${chat.members.length}명` : "1:1 대화"}</div>
+            </div>
+            <button class="icon-pill ${ui.selectMode ? "active" : ""}" id="roomSelectBtn">${ui.selectMode ? "취소" : "선택"}</button>
+            <button class="icon-pill" id="roomClearBtn" title="대화 전체 삭제">🗑</button>
+          </header>
+
+          <div class="room-msgs" id="roomMsgs">
+            ${msgs.length ? msgs.map((m) => {
+              const isMe = m.from === user.id;
+              const sender = userById(m.from);
+              const unreadCnt = (m.unreadBy || []).filter((id) => id !== m.from).length;
+              const isSel = ui.selectedMsgIds.has(m.id);
+              const body = m.deletedAll
+                ? `<span style="opacity:0.75;font-style:italic;">삭제된 메시지입니다.</span>`
+                : m.file
+                  ? `<div class="file-bubble">
+                      ${m.file.isImage && m.file.dataUrl ? `<img class="file-preview-img" src="${m.file.dataUrl}" alt="${esc(m.file.name)}" />` : ""}
+                      <div class="file-chip"><span>📎</span><span>${esc(m.file.name)}</span></div>
+                    </div>`
+                  : esc(m.text).replace(/\n/g, "<br/>");
+              return `
+                <div class="msg-row ${isMe ? "me" : "other"} ${ui.selectMode ? "selectable" : ""} ${isSel ? "selected" : ""}" data-msg-id="${esc(m.id)}">
+                  ${ui.selectMode ? `<span class="msg-check">${isSel ? "✓" : ""}</span>` : ""}
+                  ${!isMe ? avatarHtml(sender, "sm") : ""}
+                  <div class="msg-col">
+                    ${!isMe && chat.type === "group" ? `<span class="msg-sender">${esc(displayName(user.id, m.from))}</span>` : ""}
+                    <div class="msg-line">
+                      <div class="bubble">${body}</div>
+                      <div class="msg-meta">
+                        ${!m.deletedAll && unreadCnt > 0 ? `<span class="read-num">${unreadCnt}</span>` : ""}
+                        <span class="msg-time">${fmtClock(m.at)}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>`;
+            }).join("") : `<div class="sys-pill">첫 메시지를 보내 보세요!</div>`}
+          </div>
+
+          ${ui.selectMode ? `
+            <div class="select-bar">
+              <div class="actions">
+                <button class="btn btn-ghost" id="delForMeBtn" ${selectedArr.length ? "" : "disabled"}>나에게만 삭제 (${selectedArr.length})</button>
+                <button class="btn btn-danger-solid" id="delForAllBtn" ${canDeleteAll ? "" : "disabled"}>모두에게 삭제</button>
+              </div>
+              <div class="select-hint">${canDeleteAll ? "보낸 지 5분 이내 메시지라 모두에게 삭제할 수 있어요." : "모두에게 삭제는 내가 보낸 지 5분 이내 메시지만 가능해요."}</div>
+            </div>
+          ` : `
+            <form class="room-composer" id="chatSendForm">
+              <button type="button" class="round-btn btn-soft" id="attachFileBtn" title="파일 공유">📎</button>
+              <input class="input" id="chatInput" placeholder="메시지 입력..." autocomplete="off" />
+              <button type="submit" class="round-btn btn-primary" title="전송">↑</button>
+            </form>
+          `}
+        </div>
+      </div>
+    `;
+  }
+
+  // ── Mail Tab ──
+  function renderMail(user) {
+    const all = getMails().filter((m) => !(m.deletedFor || []).includes(user.id));
+    const inbox = all.filter((m) => m.to.includes(user.id)).sort((a, b) => b.at - a.at);
+    const sent = all.filter((m) => m.from === user.id).sort((a, b) => b.at - a.at);
+    const contacts = myContacts(user.id);
+
+    let panel = "";
+    if (ui.mailBox === "inbox" || ui.mailBox === "sent") {
+      const list = ui.mailBox === "inbox" ? inbox : sent;
+      panel = list.length ? `
+        <div class="list">
+          ${list.map((m) => {
+            const unread = ui.mailBox === "inbox" && !(m.readBy || []).includes(user.id);
+            const who = ui.mailBox === "inbox" ? `보낸 사람: ${displayName(user.id, m.from)}` : `받는 사람: ${m.to.map((id) => displayName(user.id, id)).join(", ")}`;
+            return `
+              <button class="row-item" data-open-mail="${esc(m.id)}">
+                <div class="row-body">
+                  <div class="row-title-line">
+                    <span class="row-title">${unread ? "🔵 " : ""}${esc(m.subject || "제목없음")}</span>
+                    <span class="row-time">${fmtTime(m.at)}</span>
+                  </div>
+                  <div class="row-sub">${esc(who)}</div>
+                  <div class="row-sub">${esc(m.body)}</div>
+                </div>
+              </button>`;
+          }).join("")}
+        </div>
+      ` : `<div class="empty">${ui.mailBox === "inbox" ? "받은 메일이 없어요." : "보낸 메일이 없어요."}</div>`;
+    } else {
+      panel = `
+        <form class="auth-form" id="mailComposeForm">
+          <div class="field">
+            <label>받는 사람 아이디 (쉼표로 여러 명 입력 가능)</label>
+            <input class="input" id="mailTo" value="${esc(ui.composeTo)}" placeholder="예: id1, id2" />
+            ${contacts.length ? `
+              <div class="chip-row" style="margin-top:4px;">
+                ${contacts.map((c) => `<button type="button" class="chip" data-pick-to="${esc(c.targetId)}">+ ${esc(displayName(user.id, c.targetId))}</button>`).join("")}
+              </div>` : ""}
+          </div>
+          <div class="field">
+            <label>제목 (비우면 “제목없음”)</label>
+            <input class="input" id="mailSubject" value="${esc(ui.composeSubject)}" placeholder="제목 입력" />
+          </div>
+          <div class="field">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <label>내용</label>
+              <span class="mono" style="font-size:12px;color:var(--text-dim);" id="mailCharCount">${ui.composeBody.length} / 5,000</span>
+            </div>
+            <textarea class="textarea" id="mailBody" maxlength="5000" placeholder="최대 5,000자까지 작성할 수 있어요.">${esc(ui.composeBody)}</textarea>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">메일 보내기</button>
+        </form>
+      `;
+    }
+
+    return `
+      <section class="card anim-up">
+        <div class="section-head">
+          <h3>✉️ 메일</h3>
+        </div>
+        <div class="seg-tabs three" style="margin-bottom:14px;">
+          <button class="seg-tab ${ui.mailBox === "inbox" ? "active" : ""}" data-mailbox="inbox">받은함 (${inbox.length})</button>
+          <button class="seg-tab ${ui.mailBox === "sent" ? "active" : ""}" data-mailbox="sent">보낸함 (${sent.length})</button>
+          <button class="seg-tab ${ui.mailBox === "compose" ? "active" : ""}" data-mailbox="compose">쓰기</button>
+        </div>
+        ${panel}
+      </section>
+    `;
+  }
+
+  // ── Settings Tab ──
+  function renderSettings(user) {
+    const fb = getFirebase();
+    return `
+      <section class="card anim-up">
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">
+          ${avatarHtml(user, "lg")}
+          <div style="min-width:0;">
+            <div style="font-size:20px;font-weight:800;">${esc(user.name)}</div>
+            <div style="font-size:13px;color:var(--text-dim);">@${esc(user.id)} · ${esc(user.email)}</div>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="info">
+            <div class="t">이름 변경</div>
+            <div class="d">홈 인사와 상대에게 표시되는 이름이에요.</div>
+          </div>
+          <button class="btn btn-soft btn-sm" id="renameBtn">변경</button>
+        </div>
+        <div class="setting-row">
+          <div class="info">
+            <div class="t">버튼 효과음</div>
+            <div class="d">버튼·전송·삭제 시 부드러운 효과음을 재생해요.</div>
+          </div>
+          <button class="switch ${soundOn ? "on" : ""}" id="toggleSoundBtn" aria-label="효과음 토글"></button>
+        </div>
+        <div class="setting-row">
+          <div class="info">
+            <div class="t">Docs 페이지</div>
+            <div class="d">Docs 페이지로 이동합니다.</div>
+          </div>
+          <button class="btn btn-soft btn-sm" id="docsPageBtn">이동</button>
+        </div>
+      </section>
+
+      <section class="card anim-up">
+        <div class="modal-actions">
+          <button class="btn btn-ghost" id="logoutBtn">로그아웃</button>
+          <button class="btn btn-danger" id="withdrawBtn">회원탈퇴</button>
+        </div>
+      </section>
+    `;
+  }
+
+  function toggleSound() {
+    soundOn = !soundOn;
+    saveJSON(K.sound, soundOn);
+    if (soundOn) sfx.ok();
+    toast(soundOn ? "효과음을 켰어요 🎶" : "효과음을 껐어요");
+  }
+
+  // ── Shell Bindings ──
+  function bindShell(user) {
+    document.getElementById("topSoundBtn").onclick = () => { toggleSound(); render(); };
+
+    document.querySelectorAll("[data-tab]").forEach((btn) => {
+      btn.onclick = () => {
+        sfx.tap();
+        ui.tab = btn.dataset.tab;
+        render();
+      };
+    });
+    document.querySelectorAll("[data-go-tab]").forEach((btn) => {
+      btn.onclick = () => {
+        sfx.tap();
+        ui.tab = btn.dataset.goTab;
+        render();
+      };
+    });
+
+    document.querySelectorAll("[data-open-chat]").forEach((btn) => {
+      btn.onclick = () => {
+        sfx.tap();
+        const cid = btn.dataset.openChat;
+        markChatRead(cid, user.id);
+        ui.openChatId = cid;
+        ui.selectMode = false;
+        ui.selectedMsgIds.clear();
+        render();
+      };
+    });
+
+    // Home: Add contact request
+    const addForm = document.getElementById("addContactForm");
+    if (addForm) {
+      addForm.onsubmit = (e) => {
+        e.preventDefault();
+        const targetId = document.getElementById("contactSearchInput").value.trim();
+        ui.searchContactId = targetId;
+        if (!targetId) { sfx.err(); toast("아이디를 입력해 주세요."); return; }
+        if (targetId === user.id) { sfx.err(); toast("자기 자신은 추가할 수 없어요."); return; }
+        const target = userById(targetId);
+        if (!target) { sfx.err(); toast(`@${targetId} 계정을 찾지 못했어요.`); return; }
+        if (isContact(user.id, targetId)) { sfx.err(); toast("이미 연락처에 있어요."); return; }
+        const reqs = getRequests();
+        if (reqs.some((r) => r.from === user.id && r.to === targetId)) { sfx.err(); toast("이미 요청을 보냈어요."); return; }
+        reqs.push({ id: `req_${Date.now()}`, from: user.id, to: targetId, at: now() });
+        setRequests(reqs);
+        ui.searchContactId = "";
+        sfx.ok();
+        toast(`@${targetId}님께 연락처 추가 요청을 보냈어요!`);
+        render();
+      };
+    }
+
+    // Accept / Decline contact request
+    document.querySelectorAll("[data-accept-req]").forEach((btn) => {
+      btn.onclick = () => {
+        const rid = btn.dataset.acceptReq;
+        const reqs = getRequests();
+        const r = reqs.find((x) => x.id === rid);
+        if (!r) return;
+        const myList = getContactsFor(r.to);
+        if (!myList.some((c) => c.targetId === r.from)) {
+          myList.push({ ownerId: r.to, targetId: r.from, nickname: "" });
+          setContactsFor(r.to, myList);
+        }
+        const otherList = getContactsFor(r.from);
+        if (!otherList.some((c) => c.targetId === r.to)) {
+          otherList.push({ ownerId: r.from, targetId: r.to, nickname: "" });
+          setContactsFor(r.from, otherList);
+        }
+        setRequests(reqs.filter((x) => x.id !== rid));
+        sfx.ok();
+        toast("연락처에 추가했어요!");
+        render();
+      };
+    });
+    document.querySelectorAll("[data-decline-req]").forEach((btn) => {
+      btn.onclick = () => {
+        const rid = btn.dataset.declineReq;
+        setRequests(getRequests().filter((x) => x.id !== rid));
+        sfx.del();
+        toast("요청을 거절했어요.");
+        render();
+      };
+    });
+
+    // Contact Info Modal
+    document.querySelectorAll("[data-contact-info]").forEach((btn) => {
+      btn.onclick = () => {
+        sfx.tap();
+        const tid = btn.dataset.contactInfo;
+        const target = userById(tid);
+        const rel = getContacts().find((c) => c.ownerId === user.id && c.targetId === tid);
+        showModal(`
+          <div style="display:flex;align-items:center;gap:14px;">
+            ${avatarHtml(target, "lg")}
+            <div>
+              <h3 style="margin:0;">${esc(displayName(user.id, tid))}</h3>
+              <p style="margin:2px 0 0;">실제 이름: ${esc(target ? target.name : tid)} · @${esc(tid)}</p>
+            </div>
+          </div>
+          <div class="field">
+            <label>별명 (나에게만 보여요)</label>
+            <input class="input" id="nickInput" value="${esc(rel ? rel.nickname : "")}" placeholder="별명 입력" />
+          </div>
+          <div class="modal-actions">
+            <button class="btn btn-primary" id="ciChat">💬 문자</button>
+            <button class="btn btn-soft" id="ciMail">✉️ 메일</button>
+          </div>
+          <div class="modal-actions">
+            <button class="btn btn-ghost" id="ciSaveNick">별명 저장</button>
+            <button class="btn btn-danger" id="ciDelete">양쪽 연락처 삭제</button>
+          </div>
+        `, (card) => {
+          card.querySelector("#ciChat").onclick = () => { sfx.tap(); closeModal(); openOrCreateDM(tid); };
+          card.querySelector("#ciMail").onclick = () => {
+            sfx.tap();
+            closeModal();
+            ui.tab = "mail";
+            ui.mailBox = "compose";
+            ui.composeTo = tid;
+            render();
+          };
+          card.querySelector("#ciSaveNick").onclick = () => {
+            const cons = getContacts();
+            const r = cons.find((c) => c.ownerId === user.id && c.targetId === tid);
+            if (r) r.nickname = card.querySelector("#nickInput").value.trim();
+            setContacts(cons);
+            sfx.ok();
+            closeModal();
+            toast("별명을 저장했어요.");
+            render();
+          };
+          card.querySelector("#ciDelete").onclick = () => {
+            setContactsFor(user.id, getContactsFor(user.id).filter((c) => c.targetId !== tid));
+            setContactsFor(tid, getContactsFor(tid).filter((c) => c.targetId !== user.id));
+            sfx.del();
+            closeModal();
+            toast("서로의 연락처에서 삭제했어요.");
+            render();
+          };
+        });
+      };
+    });
+
+    // New Group Chat
+    const ngBtn = document.getElementById("newGroupBtn");
+    if (ngBtn) {
+      ngBtn.onclick = () => {
+        sfx.tap();
+        const contacts = myContacts(user.id);
+        if (contacts.length < 2) {
+          toast("그룹 채팅은 연락처가 2명 이상일 때 만들 수 있어요.");
+          return;
+        }
+        showModal(`
+          <h3>새 그룹 채팅 만들기</h3>
+          <div class="field"><label>그룹 이름</label><input class="input" id="grpTitle" placeholder="예: 우리 팀 방" /></div>
+          <div class="field"><label>초대할 연락처 선택</label>
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              ${contacts.map((c) => `
+                <label class="row-item" style="padding:10px 12px;cursor:pointer;">
+                  <input type="checkbox" class="grpChk" value="${esc(c.targetId)}" style="width:18px;height:18px;accent-color:#4f46e5;" />
+                  <span class="row-title">${esc(displayName(user.id, c.targetId))}</span>
+                  <span class="row-sub">@${esc(c.targetId)}</span>
+                </label>`).join("")}
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button class="btn btn-ghost" id="grpCancel">취소</button>
+            <button class="btn btn-primary" id="grpCreate">만들기</button>
+          </div>
+        `, (card) => {
+          card.querySelector("#grpCancel").onclick = () => { sfx.tap(); closeModal(); };
+          card.querySelector("#grpCreate").onclick = () => {
+            const picked = [...card.querySelectorAll(".grpChk:checked")].map((el) => el.value);
+            if (picked.length < 2) { sfx.err(); toast("2명 이상 선택해 주세요."); return; }
+            const title = card.querySelector("#grpTitle").value.trim() || `${picked.map((id) => displayName(user.id, id)).join(", ")}`;
+            const chats = getChats();
+            const c = {
+              id: `g_${Date.now()}`,
+              type: "group",
+              title,
+              members: [user.id, ...picked],
+              hiddenFor: [],
+              messages: [],
+            };
+            chats.push(c);
+            setChats(chats);
+            sfx.ok();
+            closeModal();
+            ui.openChatId = c.id;
+            render();
+          };
+        });
+      };
+    }
+
+    // Mail bindings
+    document.querySelectorAll("[data-mailbox]").forEach((btn) => {
+      btn.onclick = () => { sfx.tap(); ui.mailBox = btn.dataset.mailbox; render(); };
+    });
+    document.querySelectorAll("[data-pick-to]").forEach((btn) => {
+      btn.onclick = () => {
+        sfx.tap();
+        const id = btn.dataset.pickTo;
+        const inp = document.getElementById("mailTo");
+        const arr = (inp ? inp.value : ui.composeTo).split(",").map((x) => x.trim()).filter(Boolean);
+        if (!arr.includes(id)) arr.push(id);
+        ui.composeTo = arr.join(", ");
+        if (inp) inp.value = ui.composeTo;
+      };
+    });
+    const mBody = document.getElementById("mailBody");
+    if (mBody) {
+      mBody.oninput = () => {
+        ui.composeBody = mBody.value;
+        const cnt = document.getElementById("mailCharCount");
+        if (cnt) cnt.textContent = `${mBody.value.length.toLocaleString()} / 5,000`;
+      };
+    }
+    const mSub = document.getElementById("mailSubject");
+    if (mSub) mSub.oninput = () => { ui.composeSubject = mSub.value; };
+    const mTo = document.getElementById("mailTo");
+    if (mTo) mTo.oninput = () => { ui.composeTo = mTo.value; };
+
+    const mailForm = document.getElementById("mailComposeForm");
+    if (mailForm) {
+      mailForm.onsubmit = (e) => {
+        e.preventDefault();
+        const toIds = [...new Set(document.getElementById("mailTo").value.split(",").map((s) => s.trim().replace(/^@/, "")).filter(Boolean))];
+        const subj = document.getElementById("mailSubject").value.trim() || "제목없음";
+        const body = document.getElementById("mailBody").value;
+        if (!toIds.length) { sfx.err(); toast("받는 사람 아이디를 입력해 주세요."); return; }
+        if (!body.trim()) { sfx.err(); toast("내용을 입력해 주세요."); return; }
+        if (body.length > 5000) { sfx.err(); toast("메일 내용은 최대 5,000자까지예요."); return; }
+        const mails = getMails();
+        mails.push({
+          id: `mail_${Date.now()}`,
+          from: user.id,
+          to: toIds,
+          subject: subj,
+          body,
+          at: now(),
+          readBy: [user.id],
+          deletedFor: [],
+        });
+        setMails(mails);
+        ui.composeTo = "";
+        ui.composeSubject = "";
+        ui.composeBody = "";
+        ui.mailBox = "sent";
+        sfx.send();
+        toast(`${toIds.length}명에게 메일을 보냈어요!`);
+        render();
+      };
+    }
+
+    document.querySelectorAll("[data-open-mail]").forEach((btn) => {
+      btn.onclick = () => {
+        sfx.tap();
+        const mid = btn.dataset.openMail;
+        const mails = getMails();
+        const m = mails.find((x) => x.id === mid);
+        if (!m) return;
+        if (m.to.includes(user.id) && !(m.readBy || []).includes(user.id)) {
+          m.readBy = [...(m.readBy || []), user.id];
+          setMails(mails);
+        }
+        showModal(`
+          <h3>${esc(m.subject || "제목없음")}</h3>
+          <p style="font-size:12.5px;">보낸 사람: <b>${esc(displayName(user.id, m.from))}</b> (@${esc(m.from)})<br/>
+          받는 사람: ${m.to.map((id) => esc(displayName(user.id, id))).join(", ")} · ${fmtClock(m.at)}</p>
+          <div style="padding:14px;border-radius:14px;background:var(--surface-muted);font-size:14.5px;line-height:1.6;white-space:pre-wrap;max-height:42vh;overflow-y:auto;">${esc(m.body)}</div>
+          <div class="modal-actions">
+            <button class="btn btn-danger" id="mlDel">삭제</button>
+            <button class="btn btn-primary" id="mlReply">답장</button>
+          </div>
+        `, (card) => {
+          card.querySelector("#mlDel").onclick = () => {
+            const list = getMails();
+            const target = list.find((x) => x.id === mid);
+            if (target) target.deletedFor = [...(target.deletedFor || []), user.id];
+            setMails(list);
+            sfx.del();
+            closeModal();
+            toast("메일을 삭제했어요.");
+            render();
+          };
+          card.querySelector("#mlReply").onclick = () => {
+            sfx.tap();
+            closeModal();
+            ui.mailBox = "compose";
+            ui.composeTo = m.from;
+            ui.composeSubject = m.subject.startsWith("Re: ") ? m.subject : `Re: ${m.subject || "제목없음"}`;
+            render();
+          };
+        });
+      };
+    });
+
+    // Settings bindings
+    const renameBtn = document.getElementById("renameBtn");
+    if (renameBtn) {
+      renameBtn.onclick = () => {
+        sfx.tap();
+        showModal(`
+          <h3>이름 변경</h3>
+          <div class="field"><label>새 이름</label><input class="input" id="rnInput" value="${esc(user.name)}" /></div>
+          <div class="modal-actions">
+            <button class="btn btn-ghost" id="rnCancel">취소</button>
+            <button class="btn btn-primary" id="rnSave">저장</button>
+          </div>
+        `, (card) => {
+          card.querySelector("#rnCancel").onclick = () => { sfx.tap(); closeModal(); };
+          card.querySelector("#rnSave").onclick = () => {
+            const v = card.querySelector("#rnInput").value.trim();
+            if (!v) { sfx.err(); toast("이름을 입력해 주세요."); return; }
+            const list = getUsers();
+            const u = list.find((x) => x.id === user.id);
+            if (u) u.name = v;
+            setUsers(list);
+            sfx.ok();
+            closeModal();
+            toast("이름을 변경했어요.");
+            render();
+          };
+        });
+      };
+    }
+
+    const docsBtn = document.getElementById("docsPageBtn");
+    if (docsBtn) docsBtn.onclick = () => {
+      sfx.tap();
+      window.open("https://app.notion.com/p/Docs-4483e7026ad680aea9baf852082a5048?source=copy_link", "_blank", "noopener");
+    };
+
+    const tSnd = document.getElementById("toggleSoundBtn");
+    if (tSnd) tSnd.onclick = () => { toggleSound(); render(); };
+
+    const logoutBtn = document.getElementById("logoutBtn");
+    if (logoutBtn) {
+      logoutBtn.onclick = () => {
+        sfx.tap();
+        showModal(`
+          <h3>로그아웃할까요?</h3>
+          <p>저장된 대화와 메일은 그대로 유지돼요.</p>
+          <div class="modal-actions">
+            <button class="btn btn-ghost" id="loCancel">취소</button>
+            <button class="btn btn-primary" id="loOk">로그아웃</button>
+          </div>
+        `, (card) => {
+          card.querySelector("#loCancel").onclick = () => { sfx.tap(); closeModal(); };
+          card.querySelector("#loOk").onclick = () => {
+            sfx.tap();
+            closeModal();
+            setSession(null);
+            ui.openChatId = null;
+            ui.authMode = "login";
+            render();
+          };
+        });
+      };
+    }
+
+    const wdBtn = document.getElementById("withdrawBtn");
+    if (wdBtn) {
+      wdBtn.onclick = () => {
+        sfx.err();
+        showModal(`
+          <h3>정말 회원탈퇴할까요?</h3>
+          <p>계정(@${esc(user.id)})과 내 연락처가 삭제되고 복구할 수 없어요.</p>
+          <div class="modal-actions">
+            <button class="btn btn-ghost" id="wdCancel">취소</button>
+            <button class="btn btn-danger-solid" id="wdOk">탈퇴하기</button>
+          </div>
+        `, (card) => {
+          card.querySelector("#wdCancel").onclick = () => { sfx.tap(); closeModal(); };
+          card.querySelector("#wdOk").onclick = () => {
+            const myPeers = getContactsFor(user.id).map((c) => c.targetId);
+            myPeers.forEach((pid) => {
+              setContactsFor(pid, getContactsFor(pid).filter((c) => c.targetId !== user.id));
+            });
+            if (CLOUD) {
+              setContactsFor(user.id, []);
+              cloudWithdraw(user.id);
+            } else {
+              safeStorage.removeItem(contactsKey(user.id));
+              setUsers(getUsers().filter((x) => x.id !== user.id));
+              setSession(null);
+            }
+            ui.openChatId = null;
+            closeModal();
+            toast("회원탈퇴가 완료됐어요.");
+            render();
+          };
+        });
+      };
+    }
+  }
+
+  // ── Chat Room Bindings ──
+  function bindChatRoom(user, chatId) {
+    document.getElementById("roomBackBtn").onclick = () => {
+      sfx.tap();
+      ui.openChatId = null;
+      ui.selectMode = false;
+      ui.selectedMsgIds.clear();
+      render();
+    };
+
+    document.getElementById("roomSelectBtn").onclick = () => {
+      sfx.tap();
+      ui.selectMode = !ui.selectMode;
+      ui.selectedMsgIds.clear();
+      render();
+    };
+
+    document.getElementById("roomClearBtn").onclick = () => {
+      sfx.tap();
+      showModal(`
+        <h3>대화 전체 삭제</h3>
+        <p><b>나에게만</b> 이 대화의 모든 메시지가 삭제돼요. 상대 화면에는 그대로 남아요.</p>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" id="clCancel">취소</button>
+          <button class="btn btn-danger-solid" id="clOk">전체 삭제</button>
+        </div>
+      `, (card) => {
+        card.querySelector("#clCancel").onclick = () => { sfx.tap(); closeModal(); };
+        card.querySelector("#clOk").onclick = () => {
+          const chats = getChats();
+          const ch = chats.find((c) => c.id === chatId);
+          if (ch) {
+            ch.messages.forEach((m) => {
+              if (!m.deletedFor) m.deletedFor = [];
+              if (!m.deletedFor.includes(user.id)) m.deletedFor.push(user.id);
+            });
+            setChats(chats);
+          }
+          sfx.del();
+          closeModal();
+          toast("대화 전체를 나에게만 삭제했어요.");
+          render();
+        };
+      });
+    };
+
+    // Select messages
+    if (ui.selectMode) {
+      document.querySelectorAll("[data-msg-id]").forEach((row) => {
+        row.onclick = () => {
+          sfx.tap();
+          const mid = row.dataset.msgId;
+          if (ui.selectedMsgIds.has(mid)) ui.selectedMsgIds.delete(mid);
+          else ui.selectedMsgIds.add(mid);
+          render();
+        };
+      });
+
+      const delMe = document.getElementById("delForMeBtn");
+      if (delMe) {
+        delMe.onclick = () => {
+          const chats = getChats();
+          const ch = chats.find((c) => c.id === chatId);
+          if (ch) {
+            ch.messages.forEach((m) => {
+              if (ui.selectedMsgIds.has(m.id)) {
+                if (!m.deletedFor) m.deletedFor = [];
+                if (!m.deletedFor.includes(user.id)) m.deletedFor.push(user.id);
+              }
+            });
+            setChats(chats);
+          }
+          sfx.del();
+          ui.selectMode = false;
+          ui.selectedMsgIds.clear();
+          toast("선택한 메시지를 나에게만 삭제했어요.");
+          render();
+        };
+      }
+
+      const delAll = document.getElementById("delForAllBtn");
+      if (delAll) {
+        delAll.onclick = () => {
+          const chats = getChats();
+          const ch = chats.find((c) => c.id === chatId);
+          if (ch) {
+            ch.messages.forEach((m) => {
+              if (ui.selectedMsgIds.has(m.id) && m.from === user.id && (now() - m.at) <= FIVE_MIN) {
+                m.deletedAll = true;
+                m.text = "";
+                m.file = null;
+              }
+            });
+            setChats(chats);
+          }
+          sfx.del();
+          ui.selectMode = false;
+          ui.selectedMsgIds.clear();
+          toast("모두에게 메시지를 삭제했어요.");
+          render();
+        };
+      }
+      return;
+    }
+
+    // Send text message
+    const form = document.getElementById("chatSendForm");
+    if (form) {
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        const inp = document.getElementById("chatInput");
+        const text = inp.value.trim();
+        if (!text) return;
+        const chats = getChats();
+        const ch = chats.find((c) => c.id === chatId);
+        if (!ch) return;
+        const unreadBy = ch.members.filter((id) => id !== user.id);
+        ch.messages.push({
+          id: `m_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+          from: user.id,
+          text,
+          at: now(),
+          unreadBy,
+          deletedFor: [],
+          deletedAll: false,
+        });
+        setChats(chats);
+        sfx.send();
+        render();
+        scheduleDemoReply(chatId, user.id, false);
+      };
+    }
+
+    // File Share (contacts only)
+    const attach = document.getElementById("attachFileBtn");
+    if (attach) {
+      attach.onclick = () => {
+        sfx.tap();
+        const fi = document.getElementById("hiddenFileInput");
+        fi.value = "";
+        fi.onchange = () => {
+          const file = fi.files && fi.files[0];
+          if (!file) return;
+          const isImg = file.type && file.type.startsWith("image/");
+          const sendFile = (dataUrl = null) => {
+            const chats = getChats();
+            const ch = chats.find((c) => c.id === chatId);
+            if (!ch) return;
+            const unreadBy = ch.members.filter((id) => id !== user.id);
+            ch.messages.push({
+              id: `mf_${Date.now()}`,
+              from: user.id,
+              text: "",
+              file: { name: file.name, size: file.size, isImage: isImg, dataUrl },
+              at: now(),
+              unreadBy,
+              deletedFor: [],
+              deletedAll: false,
+            });
+            setChats(chats);
+            sfx.send();
+            toast(`📎 ${file.name} 파일을 공유했어요!`);
+            render();
+            scheduleDemoReply(chatId, user.id, true, file.name);
+          };
+          if (isImg && file.size < 900 * 1024) {
+            const reader = new FileReader();
+            reader.onload = () => sendFile(reader.result);
+            reader.readAsDataURL(file);
+          } else {
+            sendFile(null);
+          }
+        };
+        fi.click();
+      };
+    }
+  }
+
+  if (CLOUD) startCloud();
+  render();
+})();
+</script>
+</body>
+</html>
