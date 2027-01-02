@@ -1426,19 +1426,20 @@ const FIREBASE_CONFIG = {
   let pushToken = "";
   async function registerPush() {
     try {
-      if (!CLOUD || !sessionId || !VAPID_KEY || window.Notification?.permission !== "granted") return;
+      if (!CLOUD || !sessionId || !VAPID_KEY || !notiOn()) return;
       const reg = await navigator.serviceWorker.ready;
       pushToken = await window.firebase.messaging().getToken({ vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
       if (pushToken) await fbDb.collection("tokens").doc(pushToken).set({ userId: sessionId });
     } catch (e) { console.error("[Docs] 푸시 등록 실패", e); toast("푸시 알림 등록에 실패했어요."); }
   }
   const seen = new Set();
+  const notiOn = () => window.Notification?.permission === "granted" && safeStorage.getItem("docs_noti_off") !== "1";
   let readyAt = 0;
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(console.warn);
   function notify(id, title, body) {
     if (seen.has(id)) return;
     seen.add(id);
-    if (Date.now() < readyAt || !("Notification" in window) || Notification.permission !== "granted") return;
+    if (Date.now() < readyAt || !notiOn()) return;
     navigator.serviceWorker?.ready.then((r) => r.showNotification(title, { body, tag: id, icon: "icon-192.png" }));
   }
   function notifyNew() {
@@ -2631,7 +2632,7 @@ const FIREBASE_CONFIG = {
           </div>
           <button class="btn btn-soft btn-sm" id="docsPageBtn">이동</button>
         </div>
-        <div class="setting-row"><div class="info"><div class="t">알림</div><div class="d">새 문자와 메일을 알려드려요.</div></div><button class="btn btn-soft btn-sm" id="notiBtn">${window.Notification?.permission === "granted" ? "켜짐" : "켜기"}</button></div>
+        <div class="setting-row"><div class="info"><div class="t">알림</div><div class="d">새 문자와 메일 알림: ${notiOn() ? "켜짐" : "꺼짐"}</div></div><button class="btn btn-soft btn-sm" id="notiBtn">${notiOn() ? "끄기" : "켜기"}</button></div>
         ${isAdmin() ? `<div class="setting-row"><div class="info"><div class="t">관리자 패널</div><div class="d">관리자 전용 화면으로 이동합니다.</div></div><button class="btn btn-soft btn-sm" id="adminBtn">열기</button></div>` : ""}
       </section>
 
@@ -2994,9 +2995,19 @@ const FIREBASE_CONFIG = {
     const notiBtn = document.getElementById("notiBtn");
     if (notiBtn) notiBtn.onclick = async () => {
       if (!("Notification" in window)) return toast("이 기기에서는 알림을 지원하지 않아요.");
-      const result = await Notification.requestPermission();
-      toast(result === "granted" ? "알림을 켰어요." : "기기 설정에서 알림을 허용해 주세요.");
-      await registerPush();
+      if (notiOn()) {
+        safeStorage.setItem("docs_noti_off", "1");
+        if (pushToken) await fbDb.collection("tokens").doc(pushToken).delete().catch(console.warn);
+        pushToken = "";
+        toast("알림을 껐어요.");
+      } else {
+        const result = await Notification.requestPermission();
+        if (result === "granted") {
+          safeStorage.removeItem("docs_noti_off");
+          await registerPush();
+          toast("알림을 켰어요.");
+        } else toast("기기 설정에서 알림을 허용해 주세요.");
+      }
       render();
     };
     const adminBtn = document.getElementById("adminBtn");
