@@ -1300,8 +1300,7 @@ const FIREBASE_CONFIG = {
   apiKey: "AIzaSyCd1J5MvZthTw3XcL6s--N6FMaS9GEUtns",
   authDomain: "master-calendar-40b17.firebaseapp.com",
   projectId: "master-calendar-40b17",
-  storageBucket:
-"master-calendar-40b17.firebasestorage.app",
+  storageBucket: "master-calendar-40b17.firebasestorage.app",
   messagingSenderId: "18118192405",
   appId: "1:18118192405:web:1a838c80ec99e19ba94d1c"
 };
@@ -2616,4 +2615,583 @@ const FIREBASE_CONFIG = {
         render();
       };
     });
-    document.query
+    document.querySelectorAll("[data-go-tab]").forEach((btn) => {
+      btn.onclick = () => {
+        sfx.tap();
+        ui.tab = btn.dataset.goTab;
+        render();
+      };
+    });
+
+    document.querySelectorAll("[data-open-chat]").forEach((btn) => {
+      btn.onclick = () => {
+        sfx.tap();
+        const cid = btn.dataset.openChat;
+        markChatRead(cid, user.id);
+        ui.openChatId = cid;
+        ui.selectMode = false;
+        ui.selectedMsgIds.clear();
+        render();
+      };
+    });
+
+    // Home: Add contact request
+    const addForm = document.getElementById("addContactForm");
+    if (addForm) {
+      addForm.onsubmit = (e) => {
+        e.preventDefault();
+        const targetId = document.getElementById("contactSearchInput").value.trim();
+        ui.searchContactId = targetId;
+        if (!targetId) { sfx.err(); toast("아이디를 입력해 주세요."); return; }
+        if (targetId === user.id) { sfx.err(); toast("자기 자신은 추가할 수 없어요."); return; }
+        const target = userById(targetId);
+        if (!target) { sfx.err(); toast(`@${targetId} 계정을 찾지 못했어요.`); return; }
+        if (isContact(user.id, targetId)) { sfx.err(); toast("이미 연락처에 있어요."); return; }
+        const reqs = getRequests();
+        if (reqs.some((r) => r.from === user.id && r.to === targetId)) { sfx.err(); toast("이미 요청을 보냈어요."); return; }
+        reqs.push({ id: `req_${Date.now()}`, from: user.id, to: targetId, at: now() });
+        setRequests(reqs);
+        ui.searchContactId = "";
+        sfx.ok();
+        toast(`@${targetId}님께 연락처 추가 요청을 보냈어요!`);
+        render();
+      };
+    }
+
+    // Accept / Decline contact request
+    document.querySelectorAll("[data-accept-req]").forEach((btn) => {
+      btn.onclick = () => {
+        const rid = btn.dataset.acceptReq;
+        const reqs = getRequests();
+        const r = reqs.find((x) => x.id === rid);
+        if (!r) return;
+        const myList = getContactsFor(r.to);
+        if (!myList.some((c) => c.targetId === r.from)) {
+          myList.push({ ownerId: r.to, targetId: r.from, nickname: "" });
+          setContactsFor(r.to, myList);
+        }
+        const otherList = getContactsFor(r.from);
+        if (!otherList.some((c) => c.targetId === r.to)) {
+          otherList.push({ ownerId: r.from, targetId: r.to, nickname: "" });
+          setContactsFor(r.from, otherList);
+        }
+        setRequests(reqs.filter((x) => x.id !== rid));
+        sfx.ok();
+        toast("연락처에 추가했어요!");
+        render();
+      };
+    });
+    document.querySelectorAll("[data-decline-req]").forEach((btn) => {
+      btn.onclick = () => {
+        const rid = btn.dataset.declineReq;
+        setRequests(getRequests().filter((x) => x.id !== rid));
+        sfx.del();
+        toast("요청을 거절했어요.");
+        render();
+      };
+    });
+
+    // Contact Info Modal
+    document.querySelectorAll("[data-contact-info]").forEach((btn) => {
+      btn.onclick = () => {
+        sfx.tap();
+        const tid = btn.dataset.contactInfo;
+        const target = userById(tid);
+        const rel = getContacts().find((c) => c.ownerId === user.id && c.targetId === tid);
+        showModal(`
+          <div style="display:flex;align-items:center;gap:14px;">
+            ${avatarHtml(target, "lg")}
+            <div>
+              <h3 style="margin:0;">${esc(displayName(user.id, tid))}</h3>
+              <p style="margin:2px 0 0;">실제 이름: ${esc(target ? target.name : tid)} · @${esc(tid)}</p>
+            </div>
+          </div>
+          <div class="field">
+            <label>별명 (나에게만 보여요)</label>
+            <input class="input" id="nickInput" value="${esc(rel ? rel.nickname : "")}" placeholder="별명 입력" />
+          </div>
+          <div class="modal-actions">
+            <button class="btn btn-primary" id="ciChat">💬 문자</button>
+            <button class="btn btn-soft" id="ciMail">✉️ 메일</button>
+          </div>
+          <div class="modal-actions">
+            <button class="btn btn-ghost" id="ciSaveNick">별명 저장</button>
+            <button class="btn btn-danger" id="ciDelete">양쪽 연락처 삭제</button>
+          </div>
+        `, (card) => {
+          card.querySelector("#ciChat").onclick = () => { sfx.tap(); closeModal(); openOrCreateDM(tid); };
+          card.querySelector("#ciMail").onclick = () => {
+            sfx.tap();
+            closeModal();
+            ui.tab = "mail";
+            ui.mailBox = "compose";
+            ui.composeTo = tid;
+            render();
+          };
+          card.querySelector("#ciSaveNick").onclick = () => {
+            const cons = getContacts();
+            const r = cons.find((c) => c.ownerId === user.id && c.targetId === tid);
+            if (r) r.nickname = card.querySelector("#nickInput").value.trim();
+            setContacts(cons);
+            sfx.ok();
+            closeModal();
+            toast("별명을 저장했어요.");
+            render();
+          };
+          card.querySelector("#ciDelete").onclick = () => {
+            setContactsFor(user.id, getContactsFor(user.id).filter((c) => c.targetId !== tid));
+            setContactsFor(tid, getContactsFor(tid).filter((c) => c.targetId !== user.id));
+            // 두 사람의 1:1 대화를 양쪽에서 삭제
+            setChats(getChats().filter((c) => !(c.type === "dm" && c.members.includes(user.id) && c.members.includes(tid))));
+            sfx.del();
+            closeModal();
+            toast("서로의 연락처에서 삭제했어요.");
+            render();
+          };
+        });
+      };
+    });
+
+    // New Group Chat
+    const ngBtn = document.getElementById("newGroupBtn");
+    if (ngBtn) {
+      ngBtn.onclick = () => {
+        sfx.tap();
+        const contacts = myContacts(user.id);
+        if (contacts.length < 2) {
+          toast("그룹 채팅은 연락처가 2명 이상일 때 만들 수 있어요.");
+          return;
+        }
+        showModal(`
+          <h3>새 그룹 채팅 만들기</h3>
+          <div class="field"><label>그룹 이름</label><input class="input" id="grpTitle" placeholder="예: 우리 팀 방" /></div>
+          <div class="field"><label>초대할 연락처 선택</label>
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              ${contacts.map((c) => `
+                <label class="row-item" style="padding:10px 12px;cursor:pointer;">
+                  <input type="checkbox" class="grpChk" value="${esc(c.targetId)}" style="width:18px;height:18px;accent-color:#4f46e5;" />
+                  <span class="row-title">${esc(displayName(user.id, c.targetId))}</span>
+                  <span class="row-sub">@${esc(c.targetId)}</span>
+                </label>`).join("")}
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button class="btn btn-ghost" id="grpCancel">취소</button>
+            <button class="btn btn-primary" id="grpCreate">만들기</button>
+          </div>
+        `, (card) => {
+          card.querySelector("#grpCancel").onclick = () => { sfx.tap(); closeModal(); };
+          card.querySelector("#grpCreate").onclick = () => {
+            const picked = [...card.querySelectorAll(".grpChk:checked")].map((el) => el.value);
+            if (picked.length < 2) { sfx.err(); toast("2명 이상 선택해 주세요."); return; }
+            const title = card.querySelector("#grpTitle").value.trim() || `${picked.map((id) => displayName(user.id, id)).join(", ")}`;
+            const chats = getChats();
+            const c = {
+              id: `g_${Date.now()}`,
+              type: "group",
+              title,
+              members: [user.id, ...picked],
+              hiddenFor: [],
+              messages: [],
+            };
+            chats.push(c);
+            setChats(chats);
+            sfx.ok();
+            closeModal();
+            ui.openChatId = c.id;
+            render();
+          };
+        });
+      };
+    }
+
+    // Mail bindings
+    document.querySelectorAll("[data-mailbox]").forEach((btn) => {
+      btn.onclick = () => { sfx.tap(); ui.mailBox = btn.dataset.mailbox; render(); };
+    });
+    document.querySelectorAll("[data-pick-to]").forEach((btn) => {
+      btn.onclick = () => {
+        sfx.tap();
+        const id = btn.dataset.pickTo;
+        const inp = document.getElementById("mailTo");
+        const arr = (inp ? inp.value : ui.composeTo).split(",").map((x) => x.trim()).filter(Boolean);
+        if (!arr.includes(id)) arr.push(id);
+        ui.composeTo = arr.join(", ");
+        if (inp) inp.value = ui.composeTo;
+      };
+    });
+    const mBody = document.getElementById("mailBody");
+    if (mBody) {
+      mBody.oninput = () => {
+        ui.composeBody = mBody.value;
+        const cnt = document.getElementById("mailCharCount");
+        if (cnt) cnt.textContent = `${mBody.value.length.toLocaleString()} / 5,000`;
+      };
+    }
+    const mSub = document.getElementById("mailSubject");
+    if (mSub) mSub.oninput = () => { ui.composeSubject = mSub.value; };
+    const mTo = document.getElementById("mailTo");
+    if (mTo) mTo.oninput = () => { ui.composeTo = mTo.value; };
+
+    const mailForm = document.getElementById("mailComposeForm");
+    if (mailForm) {
+      mailForm.onsubmit = (e) => {
+        e.preventDefault();
+        const toIds = [...new Set(document.getElementById("mailTo").value.split(",").map((s) => s.trim().replace(/^@/, "")).filter(Boolean))];
+        const subj = document.getElementById("mailSubject").value.trim() || "제목없음";
+        const body = document.getElementById("mailBody").value;
+        if (!toIds.length) { sfx.err(); toast("받는 사람 아이디를 입력해 주세요."); return; }
+        if (!body.trim()) { sfx.err(); toast("내용을 입력해 주세요."); return; }
+        if (body.length > 5000) { sfx.err(); toast("메일 내용은 최대 5,000자까지예요."); return; }
+        const mails = getMails();
+        mails.push({
+          id: `mail_${Date.now()}`,
+          from: user.id,
+          to: toIds,
+          subject: subj,
+          body,
+          at: now(),
+          readBy: [user.id],
+          deletedFor: [],
+        });
+        setMails(mails);
+        ui.composeTo = "";
+        ui.composeSubject = "";
+        ui.composeBody = "";
+        ui.mailBox = "sent";
+        sfx.send();
+        toast(`${toIds.length}명에게 메일을 보냈어요!`);
+        render();
+      };
+    }
+
+    document.querySelectorAll("[data-open-mail]").forEach((btn) => {
+      btn.onclick = () => {
+        sfx.tap();
+        const mid = btn.dataset.openMail;
+        const mails = getMails();
+        const m = mails.find((x) => x.id === mid);
+        if (!m) return;
+        if (m.to.includes(user.id) && !(m.readBy || []).includes(user.id)) {
+          m.readBy = [...(m.readBy || []), user.id];
+          setMails(mails);
+        }
+        showModal(`
+          <h3>${esc(m.subject || "제목없음")}</h3>
+          <p style="font-size:12.5px;">보낸 사람: <b>${esc(displayName(user.id, m.from))}</b> (@${esc(m.from)})<br/>
+          받는 사람: ${m.to.map((id) => esc(displayName(user.id, id))).join(", ")} · ${fmtTime(m.at)}</p>
+          <div style="padding:14px;border-radius:14px;background:var(--surface-muted);font-size:14.5px;line-height:1.6;white-space:pre-wrap;max-height:42vh;overflow-y:auto;">${esc(m.body)}</div>
+          <div class="modal-actions">
+            <button class="btn btn-danger" id="mlDel">삭제</button>
+            <button class="btn btn-primary" id="mlReply">답장</button>
+          </div>
+        `, (card) => {
+          card.querySelector("#mlDel").onclick = () => {
+            const list = getMails();
+            const target = list.find((x) => x.id === mid);
+            if (target) target.deletedFor = [...(target.deletedFor || []), user.id];
+            setMails(list);
+            sfx.del();
+            closeModal();
+            toast("메일을 삭제했어요.");
+            render();
+          };
+          card.querySelector("#mlReply").onclick = () => {
+            sfx.tap();
+            closeModal();
+            ui.mailBox = "compose";
+            ui.composeTo = m.from;
+            ui.composeSubject = m.subject.startsWith("Re: ") ? m.subject : `Re: ${m.subject || "제목없음"}`;
+            render();
+          };
+        });
+      };
+    });
+
+    // Settings bindings
+    const renameBtn = document.getElementById("renameBtn");
+    if (renameBtn) {
+      renameBtn.onclick = () => {
+        sfx.tap();
+        showModal(`
+          <h3>이름 변경</h3>
+          <div class="field"><label>새 이름</label><input class="input" id="rnInput" value="${esc(user.name)}" /></div>
+          <div class="modal-actions">
+            <button class="btn btn-ghost" id="rnCancel">취소</button>
+            <button class="btn btn-primary" id="rnSave">저장</button>
+          </div>
+        `, (card) => {
+          card.querySelector("#rnCancel").onclick = () => { sfx.tap(); closeModal(); };
+          card.querySelector("#rnSave").onclick = () => {
+            const v = card.querySelector("#rnInput").value.trim();
+            if (!v) { sfx.err(); toast("이름을 입력해 주세요."); return; }
+            const list = getUsers();
+            const u = list.find((x) => x.id === user.id);
+            if (u) u.name = v;
+            setUsers(list);
+            sfx.ok();
+            closeModal();
+            toast("이름을 변경했어요.");
+            render();
+          };
+        });
+      };
+    }
+
+    const docsBtn = document.getElementById("docsPageBtn");
+    if (docsBtn) docsBtn.onclick = () => {
+      sfx.tap();
+      window.open("https://app.notion.com/p/Docs-4483e7026ad680aea9baf852082a5048?source=copy_link", "_blank", "noopener");
+    };
+
+    const adminBtn = document.getElementById("adminBtn");
+    if (adminBtn) adminBtn.onclick = enterAdmin;
+    const tSnd = document.getElementById("toggleSoundBtn");
+    if (tSnd) tSnd.onclick = () => { toggleSound(); render(); };
+
+    const logoutBtn = document.getElementById("logoutBtn");
+    if (logoutBtn) {
+      logoutBtn.onclick = () => {
+        sfx.tap();
+        showModal(`
+          <h3>로그아웃할까요?</h3>
+          <p>저장된 대화와 메일은 그대로 유지돼요.</p>
+          <div class="modal-actions">
+            <button class="btn btn-ghost" id="loCancel">취소</button>
+            <button class="btn btn-primary" id="loOk">로그아웃</button>
+          </div>
+        `, (card) => {
+          card.querySelector("#loCancel").onclick = () => { sfx.tap(); closeModal(); };
+          card.querySelector("#loOk").onclick = () => {
+            sfx.tap();
+            closeModal();
+            setSession(null);
+            ui.openChatId = null;
+            ui.authMode = "login";
+            render();
+          };
+        });
+      };
+    }
+
+    const wdBtn = document.getElementById("withdrawBtn");
+    if (wdBtn) {
+      wdBtn.onclick = () => {
+        sfx.err();
+        showModal(`
+          <h3>정말 회원탈퇴할까요?</h3>
+          <p>계정(@${esc(user.id)})과 내 연락처가 삭제되고 복구할 수 없어요.</p>
+          <div class="modal-actions">
+            <button class="btn btn-ghost" id="wdCancel">취소</button>
+            <button class="btn btn-danger-solid" id="wdOk">탈퇴하기</button>
+          </div>
+        `, (card) => {
+          card.querySelector("#wdCancel").onclick = () => { sfx.tap(); closeModal(); };
+          card.querySelector("#wdOk").onclick = () => {
+            const myPeers = getContactsFor(user.id).map((c) => c.targetId);
+            myPeers.forEach((pid) => {
+              setContactsFor(pid, getContactsFor(pid).filter((c) => c.targetId !== user.id));
+            });
+            if (CLOUD) {
+              setContactsFor(user.id, []);
+              cloudWithdraw(user.id);
+            } else {
+              safeStorage.removeItem(contactsKey(user.id));
+              setUsers(getUsers().filter((x) => x.id !== user.id));
+              setSession(null);
+            }
+            ui.openChatId = null;
+            closeModal();
+            toast("회원탈퇴가 완료됐어요.");
+            render();
+          };
+        });
+      };
+    }
+  }
+
+  // ── Chat Room Bindings ──
+  function bindChatRoom(user, chatId) {
+    document.getElementById("roomBackBtn").onclick = () => {
+      sfx.tap();
+      ui.openChatId = null;
+      ui.selectMode = false;
+      ui.selectedMsgIds.clear();
+      render();
+    };
+
+    document.getElementById("roomSelectBtn").onclick = () => {
+      sfx.tap();
+      ui.selectMode = !ui.selectMode;
+      ui.selectedMsgIds.clear();
+      render();
+    };
+
+    document.getElementById("roomClearBtn").onclick = () => {
+      sfx.tap();
+      showModal(`
+        <h3>대화 전체 삭제</h3>
+        <p><b>나에게만</b> 이 대화의 모든 메시지가 삭제돼요. 상대 화면에는 그대로 남아요.</p>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" id="clCancel">취소</button>
+          <button class="btn btn-danger-solid" id="clOk">전체 삭제</button>
+        </div>
+      `, (card) => {
+        card.querySelector("#clCancel").onclick = () => { sfx.tap(); closeModal(); };
+        card.querySelector("#clOk").onclick = () => {
+          const chats = getChats();
+          const ch = chats.find((c) => c.id === chatId);
+          if (ch) {
+            ch.messages.forEach((m) => {
+              if (!m.deletedFor) m.deletedFor = [];
+              if (!m.deletedFor.includes(user.id)) m.deletedFor.push(user.id);
+            });
+            setChats(chats);
+          }
+          sfx.del();
+          closeModal();
+          toast("대화 전체를 나에게만 삭제했어요.");
+          render();
+        };
+      });
+    };
+
+    // Select messages
+    if (ui.selectMode) {
+      document.querySelectorAll("[data-msg-id]").forEach((row) => {
+        row.onclick = () => {
+          sfx.tap();
+          const mid = row.dataset.msgId;
+          if (ui.selectedMsgIds.has(mid)) ui.selectedMsgIds.delete(mid);
+          else ui.selectedMsgIds.add(mid);
+          render();
+        };
+      });
+
+      const delMe = document.getElementById("delForMeBtn");
+      if (delMe) {
+        delMe.onclick = () => {
+          const chats = getChats();
+          const ch = chats.find((c) => c.id === chatId);
+          if (ch) {
+            ch.messages.forEach((m) => {
+              if (ui.selectedMsgIds.has(m.id)) {
+                if (!m.deletedFor) m.deletedFor = [];
+                if (!m.deletedFor.includes(user.id)) m.deletedFor.push(user.id);
+              }
+            });
+            setChats(chats);
+          }
+          sfx.del();
+          ui.selectMode = false;
+          ui.selectedMsgIds.clear();
+          toast("선택한 메시지를 나에게만 삭제했어요.");
+          render();
+        };
+      }
+
+      const delAll = document.getElementById("delForAllBtn");
+      if (delAll) {
+        delAll.onclick = () => {
+          const chats = getChats();
+          const ch = chats.find((c) => c.id === chatId);
+          if (ch) {
+            ch.messages.forEach((m) => {
+              if (ui.selectedMsgIds.has(m.id) && m.from === user.id && (now() - m.at) <= FIVE_MIN) {
+                m.deletedAll = true;
+                m.text = "";
+                m.file = null;
+              }
+            });
+            setChats(chats);
+          }
+          sfx.del();
+          ui.selectMode = false;
+          ui.selectedMsgIds.clear();
+          toast("모두에게 메시지를 삭제했어요.");
+          render();
+        };
+      }
+      return;
+    }
+
+    // Send text message
+    const form = document.getElementById("chatSendForm");
+    if (form) {
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        const inp = document.getElementById("chatInput");
+        const text = inp.value.trim();
+        if (!text) return;
+        const chats = getChats();
+        const ch = chats.find((c) => c.id === chatId);
+        if (!ch) return;
+        const unreadBy = ch.members.filter((id) => id !== user.id);
+        ch.messages.push({
+          id: `m_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+          from: user.id,
+          text,
+          at: now(),
+          unreadBy,
+          deletedFor: [],
+          deletedAll: false,
+        });
+        setChats(chats);
+        sfx.send();
+        render();
+        scheduleDemoReply(chatId, user.id, false);
+      };
+    }
+
+    // File Share (contacts only)
+    const attach = document.getElementById("attachFileBtn");
+    if (attach) {
+      attach.onclick = () => {
+        sfx.tap();
+        const fi = document.getElementById("hiddenFileInput");
+        fi.value = "";
+        fi.onchange = () => {
+          const file = fi.files && fi.files[0];
+          if (!file) return;
+          const isImg = file.type && file.type.startsWith("image/");
+          const sendFile = (dataUrl = null) => {
+            const chats = getChats();
+            const ch = chats.find((c) => c.id === chatId);
+            if (!ch) return;
+            const unreadBy = ch.members.filter((id) => id !== user.id);
+            ch.messages.push({
+              id: `mf_${Date.now()}`,
+              from: user.id,
+              text: "",
+              file: { name: file.name, size: file.size, isImage: isImg, dataUrl },
+              at: now(),
+              unreadBy,
+              deletedFor: [],
+              deletedAll: false,
+            });
+            setChats(chats);
+            sfx.send();
+            toast(`📎 ${file.name} 파일을 공유했어요!`);
+            render();
+            scheduleDemoReply(chatId, user.id, true, file.name);
+          };
+          if (file.size > 700 * 1024) {
+            sfx.err();
+            toast("700KB 이하 파일만 보낼 수 있어요.");
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = () => sendFile(reader.result);
+          reader.readAsDataURL(file);
+        };
+        fi.click();
+      };
+    }
+  }
+
+  if (CLOUD) startCloud();
+  render();
+})();
+</script>
+</body>
+</html>
