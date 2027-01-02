@@ -1267,6 +1267,7 @@
     .adm-cols { grid-template-columns: 1fr; }
   }
   .row-time { white-space: nowrap; font-size: 11px; }
+  .avatar.av-photo { background-size: cover; background-position: center; }
 </style>
 </head>
 <body>
@@ -1446,15 +1447,32 @@ const FIREBASE_CONFIG = {
     if (!sessionId) return;
     const name = (id) => (id === "~docs" ? "Docs" : cache.users.find((u) => u.id === id)?.name || id);
     cache.chats.forEach((c) => (c.messages || []).forEach((m) => {
-      if (m.from === sessionId || !(m.unreadBy || []).includes(sessionId)) return;
+      if (m.from === sessionId || isBlocked(m.from, m.at) || !(m.unreadBy || []).includes(sessionId)) return;
       if (!document.hidden && ui.openChatId === c.id) return void seen.add(m.id);
       notify(m.id, m.from === "~app" ? c.title : name(m.from), m.text || "파일을 보냈어요.");
     }));
     cache.mails.forEach((m) => {
-      if (m.from !== sessionId && m.to.includes(sessionId) && !(m.readBy || []).includes(sessionId))
+      if (m.from !== sessionId && !isBlocked(m.from, m.at) && m.to.includes(sessionId) && !(m.readBy || []).includes(sessionId))
         notify(m.id, `새 메일 · ${name(m.from)}`, m.subject);
     });
   }
+
+  // 큰 파일은 Cloudinary에 올리고 주소만 메시지에 저장
+  const CLOUDINARY_NAME = "dhdycjnoi";
+  const CLOUDINARY_PRESET = "wifk2hkh";
+  async function uploadBig(file) {
+    const max = file.type.startsWith("video/") ? 100 : 10;
+    if (file.size > max * 1024 * 1024) throw new Error(`${max}MB 이하 파일만 보낼 수 있어요.`);
+    toast("파일을 올리는 중이에요...");
+    const body = new FormData();
+    body.append("file", file);
+    body.append("upload_preset", CLOUDINARY_PRESET);
+    const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_NAME}/auto/upload`, { method: "POST", body });
+    const data = await res.json();
+    if (!res.ok || !data.secure_url) throw new Error("업로드에 실패했어요. " + (data.error?.message || ""));
+    return data.secure_url;
+  }
+  const downloadUrl = (url) => url.replace(/(res\.cloudinary\.com\/[^/]+\/(image|video)\/upload\/)/, "$1fl_attachment/");
 
   function refresh() {
     clearTimeout(timer);
@@ -1787,6 +1805,8 @@ const FIREBASE_CONFIG = {
     if (forceGroup) return `<div class="avatar ${size} av-group">👥</div>`;
     const c = user && typeof user.color === "number" ? user.color % 5 : 0;
     const ch = user && user.name ? user.name.slice(0, 1) : "?";
+    if (user && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(user.photo || ""))
+      return `<div class="avatar ${size} av-photo" style="background-image:url(${user.photo})"></div>`;
     return `<div class="avatar ${size} av-${c}">${esc(ch)}</div>`;
   }
   function brandHtml() {
@@ -1845,6 +1865,15 @@ const FIREBASE_CONFIG = {
 
   // ── Chat Helpers ──
   function visibleChatsForMe(myId) {
+    return allChatsForMe(myId).map((c) => {
+      const visibleMessages = c.visibleMessages.filter((m) => m.from === myId || !isBlocked(m.from, m.at));
+      const last = visibleMessages[visibleMessages.length - 1] || null;
+      const unread = visibleMessages.filter((m) => m.from !== myId && (m.unreadBy || []).includes(myId)).length;
+      return { ...c, visibleMessages, last, unread, lastTime: last ? last.at : 0 };
+    });
+  }
+
+  function allChatsForMe(myId) {
     return getChats()
       .filter((c) => c.members.includes(myId) && !(c.hiddenFor || []).includes(myId))
       .map((c) => {
@@ -2063,6 +2092,123 @@ const FIREBASE_CONFIG = {
     root.querySelectorAll("[data-pick]").forEach((b) => (b.onchange = () => (b.checked ? A.sel.add(b.dataset.pick) : A.sel.delete(b.dataset.pick))));
   }
 
+  // ── 차단 · 그룹방 메뉴 ──
+  const myUser = () => userById(getSession()?.userId);
+  const isBlocked = (id, at = Infinity) => { const t = myUser()?.blocked?.[id]; return Boolean(t) && at >= t; };
+  const ownerOf = (c) => (c.members.includes(c.ownerId) ? c.ownerId : c.members[0]);
+
+  function toggleBlock(id) {
+    const me = getSession().userId;
+    setUsers(getUsers().map((u) => {
+      if (u.id !== me) return u;
+      const blocked = { ...(u.blocked || {}) };
+      if (blocked[id]) delete blocked[id]; else blocked[id] = Date.now();
+      return { ...u, blocked };
+    }));
+    toast(isBlocked(id) ? "차단했어요." : "차단을 해제했어요.");
+    render();
+  }
+
+  function updateChat(chatId, change) {
+    const chats = getChats(), c = chats.find((x) => x.id === chatId);
+    if (!c) return;
+    Object.assign(c, change);
+    setChats(chats);
+    render();
+  }
+
+  async function leaveGroup(chat) {
+    const me = getSession().userId;
+    const rest = chat.members.filter((x) => x !== me);
+    const note = { id: `sys_${Date.now()}`, from: me, text: "🚪 채팅방에서 나갔어요.", file: null, at: now(), unreadBy: [], deletedFor: [], deletedAll: false };
+    const change = { members: rest };
+    if (ownerOf(chat) === me) change.ownerId = rest[0] || ""; // 방장이 나가면 다음 사람에게 넘김
+    ui.openChatId = null;
+    try {
+      if (CLOUD) {
+        const ref = col("chats").doc(chat.id);
+        await ref.collection("messages").doc(note.id).set(note);
+        await ref.update(change);
+        cache.chats = cache.chats.filter((c) => c.id !== chat.id);
+      } else {
+        const chats = getChats(), c = chats.find((x) => x.id === chat.id);
+        c.messages.push(note);
+        Object.assign(c, change);
+        setChats(chats);
+      }
+      toast("채팅방에서 나갔어요.");
+    } catch (e) { fail(e); }
+    render();
+  }
+
+  function pickSquare(file, done) {
+    const img = new Image();
+    img.onload = () => {
+      const size = Math.min(img.width, img.height), canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 160;
+      canvas.getContext("2d").drawImage(img, (img.width - size) / 2, (img.height - size) / 2, size, size, 0, 0, 160, 160);
+      URL.revokeObjectURL(img.src);
+      done(canvas.toDataURL("image/jpeg", 0.8));
+    };
+    img.onerror = () => toast("이 이미지는 사용할 수 없어요.");
+    img.src = URL.createObjectURL(file);
+  }
+
+  function groupMenu(chat) {
+    const me = getSession().userId, owner = ownerOf(chat);
+    const rows = chat.members.map((id) => {
+      const u = userById(id) || { id, name: id };
+      return `<div class="setting-row">${avatarHtml(u, "sm")}<div class="info" style="flex:1;margin-left:10px">
+        <div class="t">${esc(u.name)}${id === me ? " (나)" : ""}${id === owner ? " 👑" : ""}</div><div class="d">@${esc(id)}</div></div>
+        ${id !== me ? `<button class="btn btn-soft btn-sm" data-block="${esc(id)}">${isBlocked(id) ? "차단 해제" : "차단"}</button>` : ""}</div>`;
+    }).join("");
+    showModal(`<h3>${esc(chat.title || "그룹 채팅")}</h3>
+      ${me === owner ? `<div class="field"><input class="input" id="gmName" maxlength="40" value="${esc(chat.title || "")}"></div>
+        <button class="btn btn-primary btn-sm" id="gmRename">이름 변경</button>
+        <button class="btn btn-soft btn-sm" id="gmIcon">아이콘 변경</button>
+        ${chat.photo ? `<button class="btn btn-ghost btn-sm" id="gmIconDel">아이콘 삭제</button>` : ""}
+        <input type="file" id="gmFile" accept="image/*" hidden>` : ""}
+      <h4>구성원 ${chat.members.length}명</h4><div style="max-height:40vh;overflow:auto">${rows}</div>
+      <button class="btn btn-danger" id="gmLeave">채팅방 나가기</button>
+      <button class="btn btn-ghost" id="gmClose">닫기</button>`, (card) => {
+      const on = (sel, fn) => { const el = card.querySelector(sel); if (el) el.onclick = fn; };
+      on("#gmClose", closeModal);
+      on("#gmLeave", () => { if (confirm("채팅방에서 나갈까요?")) { closeModal(); leaveGroup(chat); } });
+      on("#gmRename", () => {
+        const title = card.querySelector("#gmName").value.trim();
+        if (!title) return toast("이름을 입력해 주세요.");
+        closeModal(); updateChat(chat.id, { title });
+      });
+      on("#gmIcon", () => card.querySelector("#gmFile").click());
+      on("#gmIconDel", () => { closeModal(); updateChat(chat.id, { photo: "" }); });
+      const input = card.querySelector("#gmFile");
+      if (input) input.onchange = () => input.files[0] && pickSquare(input.files[0], (photo) => { closeModal(); updateChat(chat.id, { photo }); });
+      card.querySelectorAll("[data-block]").forEach((b) => (b.onclick = () => { closeModal(); toggleBlock(b.dataset.block); }));
+    });
+  }
+
+  function roomExtras() {
+    const chat = cache.chats.find((c) => c.id === ui.openChatId) || getChats().find((c) => c.id === ui.openChatId);
+    const before = document.getElementById("roomSelectBtn");
+    if (!chat || !before || chat.type === "app") return;
+    const me = getSession().userId;
+    const other = chat.type === "dm" ? chat.members.find((id) => id !== me) : null;
+    const btn = document.createElement("button");
+    btn.className = "icon-pill";
+    btn.textContent = chat.type === "group" ? "☰" : other && isBlocked(other) ? "차단 해제" : "차단";
+    btn.onclick = () => {
+      if (chat.type === "group") return groupMenu(chat);
+      if (other && (isBlocked(other) || confirm("이 사용자를 차단할까요?"))) toggleBlock(other);
+    };
+    before.parentNode.insertBefore(btn, before);
+    const composer = document.getElementById("chatSendForm");
+    if (other && isBlocked(other) && composer) {
+      composer.querySelectorAll("input, button").forEach((el) => (el.disabled = true));
+      const input = composer.querySelector("input:not([type=file])");
+      if (input) input.placeholder = "차단한 사용자예요.";
+    }
+  }
+
   // 일반 화면에 덧붙이는 부분: 앱 코드 입력, 잠금/종료 상태
   function decorate() {
     const form = document.getElementById("addContactForm");
@@ -2080,6 +2226,7 @@ const FIREBASE_CONFIG = {
         original.call(form, e);
       };
     }
+    roomExtras();
     const chat = cache.chats.find((c) => c.id === ui.openChatId);
     const composer = document.getElementById("chatSendForm");
     if (!chat || chat.type !== "app" || !composer) return;
@@ -2151,8 +2298,8 @@ const FIREBASE_CONFIG = {
 
     const chats = visibleChatsForMe(user.id);
     const totalUnreadChat = chats.reduce((s, c) => s + c.unread, 0);
-    const pendingIn = getRequests().filter((r) => r.to === user.id);
-    const unreadMail = getMails().filter((m) => m.to.includes(user.id) && !(m.deletedFor || []).includes(user.id) && !(m.readBy || []).includes(user.id)).length;
+    const pendingIn = getRequests().filter((r) => r.to === user.id && !isBlocked(r.from));
+    const unreadMail = getMails().filter((m) => !isBlocked(m.from, m.at) && m.to.includes(user.id) && !(m.deletedFor || []).includes(user.id) && !(m.readBy || []).includes(user.id)).length;
 
     let bodyHtml = "";
     if (ui.tab === "home") bodyHtml = renderHome(user, chats, pendingIn);
@@ -2312,7 +2459,7 @@ const FIREBASE_CONFIG = {
   function renderHome(user, chats, pendingIn) {
     const contacts = myContacts(user.id);
     const pendingOut = getRequests().filter((r) => r.from === user.id);
-    const unreadMail = getMails().filter((m) => m.to.includes(user.id) && !(m.deletedFor || []).includes(user.id) && !(m.readBy || []).includes(user.id)).length;
+    const unreadMail = getMails().filter((m) => !isBlocked(m.from, m.at) && m.to.includes(user.id) && !(m.deletedFor || []).includes(user.id) && !(m.readBy || []).includes(user.id)).length;
 
     return `
       <section class="hero-banner anim-up">
@@ -2343,7 +2490,7 @@ const FIREBASE_CONFIG = {
                   : "아직 대화가 없어요.";
                 return `
                   <button class="row-item" data-open-chat="${esc(c.id)}">
-                    ${avatarHtml(other, "", c.type === "group")}
+                    ${avatarHtml(c.photo ? c : other, "", c.type === "group" && !c.photo)}
                     <div class="row-body">
                       <div class="row-title-line">
                         <span class="row-title">${esc(title)} ${c.type === "group" ? `<span class="tag">${c.members.length}</span>` : ""}</span>
@@ -2431,7 +2578,7 @@ const FIREBASE_CONFIG = {
                 : "대화를 시작해 보세요.";
               return `
                 <button class="row-item" data-open-chat="${esc(c.id)}">
-                  ${avatarHtml(other, "", c.type === "group")}
+                  ${avatarHtml(c.photo ? c : other, "", c.type === "group" && !c.photo)}
                   <div class="row-body">
                     <div class="row-title-line">
                       <span class="row-title">${esc(title)} ${c.type === "group" ? `<span class="tag">${c.members.length}명</span>` : ""}</span>
@@ -2487,7 +2634,7 @@ const FIREBASE_CONFIG = {
                   ? `<div class="file-bubble">
                       ${m.file.isImage && m.file.dataUrl ? `<img class="file-preview-img" src="${m.file.dataUrl}" alt="${esc(m.file.name)}" />` : ""}
                       <div class="file-chip"><span>📎</span><span>${esc(m.file.name)}</span></div>
-                      ${/^(data:|https:)/.test(m.file.dataUrl || "") ? `<a class="btn btn-soft btn-sm file-download" href="${esc(m.file.dataUrl)}" download="${esc(m.file.name)}" target="_blank" rel="noopener">⬇ 다운로드</a>` : ""}
+                      ${/^(data:|https:)/.test(m.file.dataUrl || "") ? `<a class="btn btn-soft btn-sm file-download" href="${esc(downloadUrl(m.file.dataUrl))}" download="${esc(m.file.name)}" target="_blank" rel="noopener">⬇ 다운로드</a>` : ""}
                     </div>`
                   : esc(m.text).replace(/\n/g, "<br/>");
               return `
@@ -2530,7 +2677,7 @@ const FIREBASE_CONFIG = {
 
   // ── Mail Tab ──
   function renderMail(user) {
-    const all = getMails().filter((m) => !(m.deletedFor || []).includes(user.id));
+    const all = getMails().filter((m) => !isBlocked(m.from, m.at) && !(m.deletedFor || []).includes(user.id));
     const inbox = all.filter((m) => m.to.includes(user.id)).sort((a, b) => b.at - a.at);
     const sent = all.filter((m) => m.from === user.id).sort((a, b) => b.at - a.at);
     const contacts = myContacts(user.id);
@@ -2632,6 +2779,10 @@ const FIREBASE_CONFIG = {
           </div>
           <button class="btn btn-soft btn-sm" id="docsPageBtn">이동</button>
         </div>
+        <div class="setting-row"><div class="info"><div class="t">프로필 사진</div><div class="d">내 사진을 설정합니다.</div></div><div>
+          <button class="btn btn-soft btn-sm" id="photoBtn">사진 선택</button>
+          <button class="btn btn-ghost btn-sm" id="photoDelBtn">삭제</button>
+          <input type="file" id="photoInput" accept="image/*" hidden></div></div>
         <div class="setting-row"><div class="info"><div class="t">알림</div><div class="d">새 문자와 메일 알림: ${notiOn() ? "켜짐" : "꺼짐"}</div></div><button class="btn btn-soft btn-sm" id="notiBtn">${notiOn() ? "끄기" : "켜기"}</button></div>
         ${isAdmin() ? `<div class="setting-row"><div class="info"><div class="t">관리자 패널</div><div class="d">관리자 전용 화면으로 이동합니다.</div></div><button class="btn btn-soft btn-sm" id="adminBtn">열기</button></div>` : ""}
       </section>
@@ -2837,6 +2988,7 @@ const FIREBASE_CONFIG = {
             const c = {
               id: `g_${Date.now()}`,
               type: "group",
+              ownerId: user.id,
               title,
               members: [user.id, ...picked],
               hiddenFor: [],
@@ -2992,6 +3144,33 @@ const FIREBASE_CONFIG = {
       window.open("https://app.notion.com/p/Docs-4483e7026ad680aea9baf852082a5048?source=copy_link", "_blank", "noopener");
     };
 
+    const photoInput = document.getElementById("photoInput");
+    if (photoInput) {
+      const savePhoto = (photo) => {
+        const myId = getSession().userId;
+        setUsers(getUsers().map((u) => (u.id === myId ? { ...u, photo } : u)));
+        toast(photo ? "프로필 사진을 바꿨어요." : "프로필 사진을 삭제했어요.");
+        render();
+      };
+      document.getElementById("photoBtn").onclick = () => photoInput.click();
+      document.getElementById("photoDelBtn").onclick = () => savePhoto("");
+      photoInput.onchange = () => {
+        const file = photoInput.files[0];
+        if (!file) return;
+        const img = new Image();
+        img.onload = () => {
+          // 가운데를 정사각형으로 잘라 작게 저장
+          const size = Math.min(img.width, img.height);
+          const canvas = document.createElement("canvas");
+          canvas.width = canvas.height = 160;
+          canvas.getContext("2d").drawImage(img, (img.width - size) / 2, (img.height - size) / 2, size, size, 0, 0, 160, 160);
+          URL.revokeObjectURL(img.src);
+          savePhoto(canvas.toDataURL("image/jpeg", 0.8));
+        };
+        img.onerror = () => toast("이 이미지는 사용할 수 없어요.");
+        img.src = URL.createObjectURL(file);
+      };
+    }
     const notiBtn = document.getElementById("notiBtn");
     if (notiBtn) notiBtn.onclick = async () => {
       if (!("Notification" in window)) return toast("이 기기에서는 알림을 지원하지 않아요.");
@@ -3242,8 +3421,7 @@ const FIREBASE_CONFIG = {
             scheduleDemoReply(chatId, user.id, true, file.name);
           };
           if (file.size > 700 * 1024) {
-            sfx.err();
-            toast("700KB 이하 파일만 보낼 수 있어요.");
+            uploadBig(file).then(sendFile).catch((e) => { console.error("[Docs] 업로드 실패", e); sfx.err(); toast(e.message || "업로드에 실패했어요."); });
             return;
           }
           const reader = new FileReader();
