@@ -4,8 +4,8 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Docs</title>
-<link rel="icon" type="image/png" href="favicon.png">
 <link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="favicon.png">
 <style>
   :root {
     --bg-1: #eef5ff;
@@ -1294,6 +1294,7 @@
   =====================================================================
 -->
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
@@ -1419,10 +1420,46 @@ const FIREBASE_CONFIG = {
   }
 
   // 입력 중인 글자와 커서를 유지하면서 다시 그리기
+  // 새 문자·메일 알림
+  // Firebase 콘솔 > 설정 > 클라우드 메시징 > 웹 푸시 인증서의 키
+  const VAPID_KEY = "";
+  let pushToken = "";
+  async function registerPush() {
+    try {
+      if (!CLOUD || !sessionId || !VAPID_KEY || window.Notification?.permission !== "granted") return;
+      const reg = await navigator.serviceWorker.ready;
+      pushToken = await window.firebase.messaging().getToken({ vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
+      if (pushToken) await fbDb.collection("tokens").doc(pushToken).set({ userId: sessionId });
+    } catch (e) { console.error("[Docs] 푸시 등록 실패", e); toast("푸시 알림 등록에 실패했어요."); }
+  }
+  const seen = new Set();
+  let readyAt = 0;
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(console.warn);
+  function notify(id, title, body) {
+    if (seen.has(id)) return;
+    seen.add(id);
+    if (Date.now() < readyAt || !("Notification" in window) || Notification.permission !== "granted") return;
+    navigator.serviceWorker?.ready.then((r) => r.showNotification(title, { body, tag: id, icon: "icon-192.png" }));
+  }
+  function notifyNew() {
+    if (!sessionId) return;
+    const name = (id) => (id === "~docs" ? "Docs" : cache.users.find((u) => u.id === id)?.name || id);
+    cache.chats.forEach((c) => (c.messages || []).forEach((m) => {
+      if (m.from === sessionId || !(m.unreadBy || []).includes(sessionId)) return;
+      if (!document.hidden && ui.openChatId === c.id) return void seen.add(m.id);
+      notify(m.id, m.from === "~app" ? c.title : name(m.from), m.text || "파일을 보냈어요.");
+    }));
+    cache.mails.forEach((m) => {
+      if (m.from !== sessionId && m.to.includes(sessionId) && !(m.readBy || []).includes(sessionId))
+        notify(m.id, `새 메일 · ${name(m.from)}`, m.subject);
+    });
+  }
+
   function refresh() {
     clearTimeout(timer);
     timer = setTimeout(() => {
       if (composing) return refresh();
+      notifyNew();
       const root = document.getElementById("root");
       const kept = [...root.querySelectorAll("input[id], textarea[id]")].map((el) => [el.id, el.value]);
       const focus = document.activeElement && root.contains(document.activeElement) ? document.activeElement.id : "";
@@ -1440,6 +1477,7 @@ const FIREBASE_CONFIG = {
     unsubs.forEach((u) => u());
     unsubs = [];
     sessionId = null;
+    seen.clear(); readyAt = Date.now() + 5000;
     leaveAdmin(); adminFlag = false;
     Object.keys(cache).forEach((k) => (cache[k] = []));
   }
@@ -1501,6 +1539,7 @@ const FIREBASE_CONFIG = {
         const id = (sessionId = map.data().id);
         const col = (n) => fbDb.collection(n);
         unsubs.push(col("admins").doc(id).onSnapshot((d) => { adminFlag = d.exists; if (!isAdmin()) leaveAdmin(); refresh(); }, fail));
+        registerPush();
         listen("users", [col("users")]);
         listen("contacts", [col("contacts").where("ownerId", "==", id), col("contacts").where("targetId", "==", id)]);
         listen("requests", [col("requests").where("from", "==", id), col("requests").where("to", "==", id)]);
@@ -1649,7 +1688,12 @@ const FIREBASE_CONFIG = {
   const setUsers = (v) => saveJSON(K.users, v);
   const getSession = () => (CLOUD ? sessionId && { userId: sessionId } : loadJSON(K.session, null));
   const setSession = (v) => {
-    if (CLOUD) { if (!v) { stop(); fbAuth.signOut(); } return; }
+    if (CLOUD) { if (!v) {
+        const token = pushToken;
+        pushToken = "";
+        stop();
+        (token ? fbDb.collection("tokens").doc(token).delete() : Promise.resolve()).catch(console.warn).finally(() => fbAuth.signOut());
+      } return; }
     v ? saveJSON(K.session, v) : safeStorage.removeItem(K.session);
   };
   // 계정별 연락처 완전 분리 저장 (docs_v1_contacts_{userId})
@@ -2587,6 +2631,7 @@ const FIREBASE_CONFIG = {
           </div>
           <button class="btn btn-soft btn-sm" id="docsPageBtn">이동</button>
         </div>
+        <div class="setting-row"><div class="info"><div class="t">알림</div><div class="d">새 문자와 메일을 알려드려요.</div></div><button class="btn btn-soft btn-sm" id="notiBtn">${window.Notification?.permission === "granted" ? "켜짐" : "켜기"}</button></div>
         ${isAdmin() ? `<div class="setting-row"><div class="info"><div class="t">관리자 패널</div><div class="d">관리자 전용 화면으로 이동합니다.</div></div><button class="btn btn-soft btn-sm" id="adminBtn">열기</button></div>` : ""}
       </section>
 
@@ -2946,6 +2991,14 @@ const FIREBASE_CONFIG = {
       window.open("https://app.notion.com/p/Docs-4483e7026ad680aea9baf852082a5048?source=copy_link", "_blank", "noopener");
     };
 
+    const notiBtn = document.getElementById("notiBtn");
+    if (notiBtn) notiBtn.onclick = async () => {
+      if (!("Notification" in window)) return toast("이 기기에서는 알림을 지원하지 않아요.");
+      const result = await Notification.requestPermission();
+      toast(result === "granted" ? "알림을 켰어요." : "기기 설정에서 알림을 허용해 주세요.");
+      await registerPush();
+      render();
+    };
     const adminBtn = document.getElementById("adminBtn");
     if (adminBtn) adminBtn.onclick = enterAdmin;
     const tSnd = document.getElementById("toggleSoundBtn");
