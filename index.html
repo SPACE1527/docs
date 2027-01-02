@@ -2187,6 +2187,26 @@ const FIREBASE_CONFIG = {
     });
   }
 
+  // 설정 화면에서만 효과음 버튼 옆에 새로고침
+  function addReloadBtn() {
+    const sound = document.getElementById("topSoundBtn");
+    if (ui.tab !== "settings" || !sound) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "reloadBtn";
+    btn.className = sound.className.replace(/\bactive\b/, "");
+    btn.textContent = "🔄";
+    btn.title = btn.ariaLabel = "새로고침";
+    btn.style.marginRight = "8px";
+    // 주소에 시각을 붙여 저장된 옛 파일 대신 새 파일을 받음
+    btn.onclick = () => {
+      const url = new URL(location.href);
+      url.searchParams.set("r", Date.now());
+      location.replace(url);
+    };
+    sound.parentNode.insertBefore(btn, sound);
+  }
+
   function roomExtras() {
     const chat = cache.chats.find((c) => c.id === ui.openChatId) || getChats().find((c) => c.id === ui.openChatId);
     const before = document.getElementById("roomSelectBtn");
@@ -2226,6 +2246,7 @@ const FIREBASE_CONFIG = {
         original.call(form, e);
       };
     }
+    addReloadBtn();
     roomExtras();
     const chat = cache.chats.find((c) => c.id === ui.openChatId);
     const composer = document.getElementById("chatSendForm");
